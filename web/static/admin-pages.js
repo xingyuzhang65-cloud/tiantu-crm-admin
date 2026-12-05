@@ -2,6 +2,7 @@
   const prefix = '/tiantu-crm-admin/web';
   const originalFetch = window.fetch.bind(window);
   const referenceData = window.__TIANTU_CRM_REFERENCE__ || {};
+  const archiveData = window.__TIANTU_CUSTOMER_ARCHIVES__;
   const jsonResponse = (data, status = 200) => Promise.resolve(new Response(JSON.stringify(data), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -148,6 +149,13 @@
     write('tiantu_admin_customers', customers);
     write('tiantu_admin_lead_followups', leadFollowUps);
     localStorage.setItem('tiantu_admin_schema', '4');
+  }
+
+  if (archiveData && localStorage.getItem('tiantu_admin_customer_archives') !== '1') {
+    const storedIds = new Set(customers.map(customer => Number(customer.id)));
+    customers = customers.concat(archiveData.customers.filter(customer => !storedIds.has(customer.id)).map(clone));
+    write('tiantu_admin_customers', customers);
+    localStorage.setItem('tiantu_admin_customer_archives', '1');
   }
 
   let customerActivities = read('tiantu_admin_customer_activities', {});
@@ -470,24 +478,10 @@
     if (!items.length && customer.latest_follow) return [{ content: customer.latest_follow.content, created_by: customer.latest_follow.created_by, created_at: customer.last_followup_at, activity_type: 'follow' }];
     return items;
   }
-  function showCustomerQuickDetail(id) {
-    const customer = customers.find(item => Number(item.id) === Number(id));
-    if (!customer || typeof window.openModal !== 'function') return;
-    const activities = activityList(customer);
-    const activityHtml = activities.length ? activities.map(item => '<div style="padding:10px 0;border-bottom:1px solid var(--border);"><div><span class="badge badge-blue">' + esc(item.activity_type || '跟进') + '</span><span style="float:right;color:var(--text-secondary);font-size:12px;">' + esc(item.created_at || '-') + '</span></div><div style="margin-top:7px;">' + esc(item.content) + '</div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">记录人：' + esc(item.created_by || '张晓明') + '</div></div>').join('') : '<div class="muted" style="padding:20px;text-align:center;">暂无跟进记录</div>';
-    window.openModal('<div style="max-height:72vh;overflow:auto;"><h3>' + esc(customer.company_name) + '</h3>'
-      + '<div style="display:flex;gap:6px;margin:8px 0 16px;flex-wrap:wrap;">' + (customer.tags || []).map(tag => '<span class="mini-tag blue">' + esc(tag) + '</span>').join('') + '<span class="mini-tag">' + esc(customer.ownership_label) + '</span></div>'
-      + '<div class="detail-grid"><div class="field"><label>联系人</label><span>' + esc(customer.contact_name || '-') + '</span></div><div class="field"><label>手机号</label><span>' + esc(customer.mobile || '-') + '</span></div><div class="field"><label>负责人</label><span>' + esc(customer.owner || '未分配') + '</span></div><div class="field"><label>跟进状态</label><span>' + esc(customer.follow_status_label || '-') + '</span></div><div class="field"><label>主营品类</label><span>' + esc(customer.main_category || '-') + '</span></div><div class="field"><label>常走路线</label><span>' + esc(customer.usual_routes || '-') + '</span></div></div>'
-      + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0;"><div class="panel" style="padding:12px;"><div class="muted">月均货量</div><strong>' + Number(customer.avg_monthly_volume || 0).toFixed(1) + ' 方</strong></div><div class="panel" style="padding:12px;"><div class="muted">月均营收</div><strong>¥' + Number(customer.avg_monthly_revenue || 0).toLocaleString() + '</strong></div><div class="panel" style="padding:12px;"><div class="muted">健康分</div><strong>' + esc(customer.health_score || 0) + '</strong></div></div>'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;"><h4>跟进记录</h4><button class="btn btn-primary btn-sm" onclick="openCustomerFollowForm(' + customer.id + ')">+ 添加跟进</button></div><div>' + activityHtml + '</div>'
-      + '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">关闭</button></div></div>');
-  }
-  function showCustomerDetail(id) {
-    if (Number(id) >= 1 && Number(id) <= 10) {
-      location.href = prefix + '/customer/' + Number(id) + '/';
-      return;
-    }
-    showCustomerQuickDetail(id);
+  function showCustomerDetail(customerId) {
+    const id = Number(customerId);
+    if (!customers.some(customer => Number(customer.id) === id)) return;
+    location.href = prefix + (id >= 1 && id <= 10 ? `/customer/${id}/` : `/customer/?id=${id}`);
   }
   function openCustomerFollowForm(id) {
     const customer = customers.find(item => Number(item.id) === Number(id));
@@ -503,7 +497,8 @@
     customers = customers.map(item => Number(item.id) === Number(id) ? { ...item, latest_follow: { content, created_by: '张晓明' }, last_followup_at: activity.created_at } : item);
     write('tiantu_admin_customer_activities', customerActivities); saveCustomers();
     window.closeModal(); window.showToast('跟进记录已保存');
-    renderOpportunityCards();
+    if (document.getElementById('sampleCustomerArchive')) hydrateSampleCustomerArchive();
+    else renderOpportunityCards();
   }
 
   function exportCustomers() {
@@ -636,6 +631,94 @@
       }).join('');
       logBody.insertAdjacentHTML('afterbegin', html);
     }
+
+    const profile = archiveData?.profiles[id];
+    if (profile && window.renderCustomerArchive) {
+      const main = document.querySelector('main.main');
+      const headingOwner = stageBadge?.nextElementSibling;
+      if (headingOwner?.textContent.includes('跟进人')) headingOwner.textContent = '👤 跟进人: ' + archiveData.ownerName(customer.owner);
+      const oldPanels = Array.from(main.querySelectorAll('.panel'));
+      const findPanel = label => oldPanels.find(panel => panel.querySelector('.panel-header')?.textContent.includes(label));
+      const previousProfile = findPanel('客户画像');
+      const legacyFields = Array.from(previousProfile?.querySelectorAll('.grid-3 > div') || []).flatMap(field => {
+        const label = field.querySelector('.text-muted')?.textContent.trim();
+        if (!['电话', '邮箱', '发货频率', '出口资质'].includes(label)) return [];
+        return [[label, field.textContent.trim().slice(label.length).trim()]];
+      });
+      const archive = document.createElement('div');
+      const metrics = main.querySelector('.metrics-grid');
+      metrics.before(archive);
+      mountCustomerArchive(archive, customer, profile, legacyFields);
+      const history = document.createElement('details');
+      history.className = 'archive-history panel';
+      history.innerHTML = '<summary>历史经营记录与客户状态</summary>';
+      archive.after(history);
+      history.append(metrics, previousProfile.parentElement);
+      ['商机', '授信概况', '报价记录', '最近运单'].forEach(label => {
+        const panel = findPanel(label);
+        if (!panel) return;
+        const container = panel.parentElement;
+        history.append(panel);
+        if (container.classList.contains('grid-2') && !container.children.length) container.remove();
+      });
+    }
+  }
+
+  function mountCustomerArchive(root, customer, profile, legacyFields = []) {
+    const name = customer.company_name || customer.customer_name;
+    root.closest('main').querySelector('h1').textContent = name;
+    document.title = name + ' · 客户档案';
+    window.renderCustomerArchive(root, customer, profile, legacyFields, values => {
+      const records = read('tiantu_admin_customers', customers);
+      const current = records.find(item => Number(item.id) === Number(customer.id));
+      if (!current) {
+        window.showToast('客户已删除，档案未保存', 'error');
+        return false;
+      }
+      const { company_name, contact_name, mobile, ...details } = values;
+      const masked = maskMobile(mobile);
+      const updated = {
+        ...current, company_name, contact_name, mobile,
+        customer_name: company_name === current.company_name ? current.customer_name : company_name,
+        masked_mobile: masked,
+        hot_contact: { ...current.hot_contact, name: contact_name, mobile: masked },
+        main_category: details.cargo, usual_routes: details.route, shipping_frequency: details.frequency,
+        archive_details: { ...current.archive_details, ...details },
+      };
+      const next = records.map(item => Number(item.id) === Number(updated.id) ? updated : item);
+      try {
+        write('tiantu_admin_customers', next);
+      } catch (_) {
+        window.showToast('浏览器存储不可用，档案未保存', 'error');
+        return false;
+      }
+      customers = next;
+      mountCustomerArchive(root, updated, profile, legacyFields);
+      window.showToast('客户档案已保存');
+      return true;
+    });
+  }
+
+  function hydrateSampleCustomerArchive() {
+    const root = document.getElementById('sampleCustomerArchive');
+    if (!root) return;
+    const id = Number(new URLSearchParams(location.search).get('id'));
+    const customer = customers.find(item => Number(item.id) === id);
+    const profile = archiveData?.profiles[id];
+    if (!customer) {
+      document.getElementById('sampleCustomerTitle').textContent = '客户档案不可用';
+      root.innerHTML = '<p class="panel panel-body">该客户不存在或已删除。</p>';
+      return;
+    }
+    document.getElementById('sampleCustomerStatus').textContent = lifecycleLabels[customer.lifecycle_status] || customer.follow_status_label;
+    mountCustomerArchive(root, customer, profile);
+    const log = document.getElementById('sampleCustomerLog');
+    const activities = activityList(customer);
+    log.hidden = false;
+    log.querySelector('button').onclick = () => openCustomerFollowForm(id);
+    log.querySelector('.panel-body').innerHTML = activities.length ? activities.map(activity =>
+      '<div class="archive-activity"><span>' + esc((activity.created_at || '').replace('T', ' ')) + ' · ' + esc(activity.created_by) + '</span><p>' + esc(activity.content) + '</p></div>'
+    ).join('') : '<p class="archive-empty">暂无跟进记录</p>';
   }
 
   function hydrateOpportunityPage() {
@@ -647,6 +730,9 @@
       const previousStage = card.dataset.stage;
       const currentStage = stageOf(customer);
       card.dataset.stage = currentStage;
+      const cardName = card.querySelector('.card-name');
+      if (cardName) cardName.textContent = customer.company_name;
+      if (customer.archive_details) card.dataset.search = [customer.company_name, customer.contact_name, customer.main_category, customer.usual_routes].join(' ');
       const statusButton = card.querySelector('.status-dropdown-btn');
       if (statusButton) {
         statusButton.className = 'status-dropdown-btn ' + (customer.lifecycle_status || 'contacted');
@@ -661,6 +747,24 @@
         ownerTag.style.display = customer.owner ? '' : 'none';
       }
     });
+
+    if (!archiveData) return;
+    const list = document.getElementById('customerList');
+    const archiveCustomers = customers.filter(customer => Number(customer.id) > 10 && archiveData.profiles[customer.id]);
+    const cards = archiveCustomers.map(customer => {
+      const profile = archiveData.profiles[customer.id];
+      const stage = stageOf(customer);
+      const warning = customer.volume_mom <= -20 || Boolean(profile.credit?.[2]);
+      const url = prefix + '/customer/?id=' + Number(customer.id);
+      const cargo = customer.archive_details?.cargo ?? profile.cargo;
+      const route = customer.archive_details?.route ?? profile.route;
+      return `<article class="panel customer-card${warning ? ' warning' : ''}" data-stage="${stage}" data-warning="${warning}" data-search="${esc([customer.company_name, customer.contact_name, route].join(' '))}">
+        <div class="panel-header"><div><a href="${url}">${esc(customer.company_name)}</a> <span class="badge badge-gray">演示</span></div><span class="badge badge-blue">${esc(stageLabels[stage])}</span></div>
+        <div class="panel-body"><div class="grid-3"><div><span class="text-muted">主营货物</span><br>${esc(cargo || '—')}</div><div><span class="text-muted">线路</span><br>${esc(route || '—')}</div><div><span class="text-muted">负责人</span><br>${esc(customer.owner || '未分配')}</div></div>
+        <p style="margin-top:10px"><a href="${url}#archive-opportunity">${esc(profile.opportunity[0])}</a> · ${esc(profile.opportunity[1])}</p></div>
+      </article>`;
+    });
+    list.insertAdjacentHTML('beforeend', cards.join(''));
   }
 
   Object.assign(window, { showCustomerDetail, openCustomerFollowForm, saveCustomerFollow, saveMarketing, renderOpportunityCards, setOpportunityStage, showStatusPicker, pickOpportunityStage, showQuickFollowUp, openVolumeTrend, openOrderDrill });
@@ -681,6 +785,7 @@
     window.placeholderAction = showManagementAction;
     if (document.getElementById('leadTableBody')) renderLeadPage();
     hydrateCustomerDetailPage();
+    hydrateSampleCustomerArchive();
     hydrateOpportunityPage();
   });
 })();

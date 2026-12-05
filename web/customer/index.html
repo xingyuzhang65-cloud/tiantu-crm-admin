@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>客户档案</title>
+  <link rel="stylesheet" href="/tiantu-crm-admin/web/static/css/style.css">
+  <link rel="stylesheet" href="/tiantu-crm-admin/web/static/css/customer-archive.css">
+  <script src="/tiantu-crm-admin/web/static/crm-reference-data.js"></script>
+  <script src="/tiantu-crm-admin/web/static/customer-archive-data.js"></script>
+  <script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
+  <script src="/tiantu-crm-admin/web/static/customer-archive.js"></script>
+</head>
+<body>
+  <main style="max-width:1320px;padding:20px;margin:auto;">
+    <header class="archive-sample-heading">
+      <div><a href="/tiantu-crm-admin/web/customers/">← 返回客户列表</a><h1 id="sampleCustomerTitle">客户档案</h1></div>
+      <span id="sampleCustomerStatus" class="badge badge-blue"></span>
+    </header>
+    <div id="sampleCustomerArchive"></div>
+    <section id="sampleCustomerLog" class="panel" hidden>
+      <div class="panel-header"><span>跟进记录</span><button class="btn btn-primary btn-sm" type="button">添加跟进</button></div>
+      <div class="panel-body"></div>
+    </section>
+  </main>
+  <div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
+  <script>
+    function openModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('show');
+    }
+    function showToast(message, type) {
+      const toast = document.createElement('div');
+      toast.className = 'badge ' + (type === 'error' ? 'badge-red' : 'badge-green');
+      toast.style.cssText = 'position:fixed;top:20px;right:20px;z-index:250;padding:10px 16px';
+      toast.setAttribute('role', 'status');
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    }
+    document.getElementById('modalOverlay').addEventListener('click', event => {
+      if (event.currentTarget === event.target) closeModal();
+    });
+  </script>
+</body>
+</html>

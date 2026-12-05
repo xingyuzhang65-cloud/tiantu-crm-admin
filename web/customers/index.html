@@ -6,6 +6,7 @@
 <title>跨境物流CRM - ShareAI</title>
 <link rel="stylesheet" href="/tiantu-crm-admin/web/static/css/style.css">
 <script src="/tiantu-crm-admin/web/static/crm-reference-data.js"></script>
+<script src="/tiantu-crm-admin/web/static/customer-archive-data.js"></script>
 <script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
 </head>
 <body>
@@ -97,6 +98,8 @@
     <div class="muted">按 PRD 还原我的客户、公司池、即将掉保、全部、成交客户五个业务视图</div>
   </div>
   <div class="crm-actions">
+    <a class="btn btn-outline btn-sm" href="/tiantu-crm-admin/web/?tab=deals" target="_top">客户开户</a>
+    <a class="btn btn-outline btn-sm" href="/tiantu-crm-admin/web/opportunities/">商机视图</a>
     <button class="btn btn-outline btn-sm" onclick="placeholderAction('营销触达')">营销触达</button>
     <button class="btn btn-outline btn-sm" onclick="placeholderAction('空号检测')">空号检测</button>
     <button class="btn btn-outline btn-sm" onclick="placeholderAction('客户查重')">客户查重</button>
@@ -327,7 +330,7 @@ function renderRows() {
         <td><div>${htmlEscape(r.latest_follow?.content || '-')}</div><div class="muted">${fmt(r.last_followup_at)}</div></td>
         <td><div class="muted">${timeLabel}</div><div class="nowrap">${fmt(timeValue)}</div></td>
         <td class="nowrap">${fmt(r.created_at)}</td>
-        <td><button class="btn btn-outline btn-sm" onclick="openCustomer(${r.id})">查看</button></td>
+        <td><button class="btn btn-outline btn-sm" onclick="openCustomer(${r.id})">查看档案</button></td>
       </tr>
     `;
   }).join('');

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>客户开户 · 跨境物流CRM</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <link rel="stylesheet" href="../static/css/deals.css">
+  <script src="../static/crm-reference-data.js" defer></script>
+  <script src="../static/customer-archive-data.js" defer></script>
+  <script src="../static/admin-pages.js" defer></script>
+  <script src="../static/account-opening.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header"><h2>🚢 跨境物流CRM</h2><div class="sub">Powered by ShareAI 智能引擎</div></div>
+      <nav class="sidebar-nav" aria-label="CRM导航">
+        <a href="../"><span class="icon">📊</span> 经营仪表盘</a>
+        <a href="../?tab=leads"><span class="icon">🎯</span> 线索公海池</a>
+        <a href="../?tab=customers"><span class="icon">👥</span> 客户管理与商机</a>
+        <a href="./" class="active" aria-current="page"><span class="icon">📝</span> 客户开户</a>
+        <a href="../?tab=inquiry"><span class="icon">💰</span> 询价与报价</a>
+        <a href="../?tab=tracking"><span class="icon">📍</span> 运踪与异常</a>
+        <a href="../?tab=settings"><span class="icon">⚙️</span> 我的 / 系统参数</a>
+      </nav>
+    </aside>
+    <main class="main deals-main">
+      <header class="deals-head">
+        <div><h1>客户开户</h1><p>提交开户资料、审核结算设置并登记账号启用。</p></div>
+        <div class="deals-head-actions">
+          <label class="deals-role">演示身份 <select id="openingRole"><option value="support">跟单</option><option value="sales">销售</option><option value="finance">财务</option></select></label>
+          <button type="button" class="btn btn-primary" id="newOpening">＋ 发起开户</button>
+        </div>
+      </header>
+      <section class="deals-panel" aria-label="开户申请列表">
+        <div class="deals-tabs" id="openingTabs" aria-label="开户状态筛选"></div>
+        <div class="deals-filters">
+          <label class="deals-filter"><span>搜索</span><input type="search" id="openingSearch" placeholder="客户、申请单号或客户编码"></label>
+          <label class="deals-filter"><span>开户系统</span><select id="openingSystem"><option value="">全部系统</option><option value="ansu">安速</option><option value="tiantu">天图</option></select></label>
+          <button type="button" class="btn btn-outline btn-sm" id="openingReset">重置</button>
+        </div>
+        <div class="table-wrap">
+          <table class="deals-table">
+            <thead><tr><th>客户 / 开户主体</th><th>开户申请单号</th><th>开户系统</th><th>开户状态</th><th>跟单</th><th>最近更新</th><th>操作</th></tr></thead>
+            <tbody id="openingRows"><tr><td colspan="7" class="deals-empty">正在加载开户申请…</td></tr></tbody>
+          </table>
+        </div>
+        <footer class="deals-table-footer"><span id="openingCount" aria-live="polite"></span><div><button type="button" class="btn btn-outline btn-sm" id="openingPrev">上一页</button><span id="openingPage"></span><button type="button" class="btn btn-outline btn-sm" id="openingNext">下一页</button></div></footer>
+      </section>
+      <dialog class="deal-drawer opening-drawer" id="openingDrawer" aria-labelledby="openingTitle">
+        <form id="openingForm" novalidate>
+          <header class="deal-drawer-header"><div><div id="openingNumber" class="deal-number"></div><h2 id="openingTitle"></h2><p id="openingSubtitle"></p></div><button type="button" class="deal-close" id="closeOpening" aria-label="关闭开户申请">×</button></header>
+          <div id="openingBody" class="deal-drawer-body"></div>
+          <div id="openingError" class="deal-form-error" role="alert" hidden></div>
+          <footer class="deal-drawer-footer" id="openingFooter"></footer>
+        </form>
+      </dialog>
+      <dialog class="deal-form-dialog" id="reviewDialog" aria-labelledby="reviewTitle">
+        <form id="reviewForm" novalidate>
+          <header class="deal-form-header"><h2 id="reviewTitle"></h2><button type="button" class="deal-close" id="closeReview" aria-label="关闭办理表单">×</button></header>
+          <div class="deal-form-body" id="reviewBody"></div>
+          <div id="reviewError" class="deal-form-error" role="alert" hidden></div>
+          <footer class="deal-form-footer"><button type="button" class="btn btn-outline" id="cancelReview">取消</button><button type="submit" class="btn btn-primary" id="reviewSubmit">确认</button></footer>
+        </form>
+      </dialog>
+      <div id="openingToast" class="deal-toast" role="status" hidden></div>
+    </main>
+  </div>
+</body>
+</html>

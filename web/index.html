@@ -205,6 +205,9 @@ tr:hover td { background:#f8fafc; }
       <a href="/tiantu-crm-admin/web/customers/" class="">
         <span class="icon">👥</span> 客户管理与商机
       </a>
+      <a href="/tiantu-crm-admin/web/deals/">
+        <span class="icon">📝</span> 客户开户
+      </a>
       <a href="/tiantu-crm-admin/web/inquiry/" class="">
         <span class="icon">💰</span> 询价与报价
       </a>
@@ -494,7 +497,9 @@ new Chart(document.getElementById('trendChart'), {
       var style = doc.createElement('style');
       style.textContent = '.sidebar{display:none!important}.main{margin-left:0!important;padding:0!important}.app{min-height:auto!important}body{background:transparent!important}';
       doc.head.appendChild(style);
-      frame.style.height = Math.max(720, doc.body.scrollHeight + 24) + 'px';
+      var accountOpeningPage = /\/web\/deals\/?$/.test(doc.location.pathname);
+      frame.style.minHeight = accountOpeningPage ? '0' : '720px';
+      frame.style.height = accountOpeningPage ? 'calc(100dvh - 48px)' : Math.max(720, doc.body.scrollHeight + 24) + 'px';
     } catch (_) {}
   });
   function activate(route, shouldPush) {
@@ -520,7 +525,7 @@ new Chart(document.getElementById('trendChart'), {
   navLinks.forEach(function (link) {
     link.addEventListener('click', function (event) {
       var href = link.getAttribute('href') || '';
-      var match = href.match(/\/web\/(leads|customers|moments|inquiry|tracking|settings)\/?$/);
+      var match = href.match(/\/web\/(leads|customers|deals|moments|inquiry|tracking|settings)\/?$/);
       var isDashboard = /\/web\/?$/.test(href);
       if (match || isDashboard) {
         event.preventDefault();
@@ -529,7 +534,7 @@ new Chart(document.getElementById('trendChart'), {
     });
   });
   var initial = new URLSearchParams(location.search).get('tab');
-  activate(['leads', 'customers', 'moments', 'inquiry', 'tracking', 'settings'].includes(initial) ? initial : 'dashboard', false);
+  activate(['leads', 'customers', 'deals', 'moments', 'inquiry', 'tracking', 'settings'].includes(initial) ? initial : 'dashboard', false);
 })();
 </script>
 
