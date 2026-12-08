@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客服工单 · 跨境物流CRM</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/workorder-store.js" defer></script>
+  <script src="../static/workorders.js" defer></script>
+  <style>
+    [hidden] { display: none !important; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 19px; }
+    h3 { margin-bottom: 8px; font-size: 15px; }
+    .workorder-head, .ticket-toolbar, .ticket-actions, .ticket-dialog header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .workorder-head { margin-bottom: 16px; }
+    .ticket-meta { color: var(--text-secondary); font-size: 13px; }
+    .ticket-views, .ticket-filters, .ticket-templates { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ticket-views { margin-bottom: 12px; }
+    .ticket-toolbar { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .ticket-toolbar select { width: auto; }
+    .ticket-list td:first-child, .ticket-list td:last-child { white-space: nowrap; }
+    .ticket-list td:last-child button + button { margin-left: 8px; }
+    .ticket-empty { text-align: center; color: var(--text-secondary); padding: 28px; }
+    .ticket-dialog {
+      width: min(740px, calc(100% - 32px)); max-height: calc(100% - 32px);
+      margin: auto; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--card); color: var(--text); box-shadow: var(--shadow);
+    }
+    .ticket-dialog::backdrop { background: rgb(15 23 42 / 45%); }
+    .ticket-dialog header, .ticket-section { padding: 16px 20px; }
+    .ticket-section { border-top: 1px solid var(--border); }
+    .ticket-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .ticket-grid label, .ticket-field { display: grid; gap: 5px; }
+    .ticket-field { margin-top: 12px; }
+    .ticket-description, .ticket-updates p { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ticket-dialog textarea { display: block; min-height: 90px; resize: vertical; font: inherit; }
+    .ticket-templates { margin: 8px 0; }
+    .ticket-updates, .ticket-files { list-style: none; }
+    .ticket-updates li, .ticket-files li { overflow-wrap: anywhere; padding: 8px 0; }
+    .ticket-updates li + li, .ticket-files li + li { border-top: 1px solid var(--border); }
+    .ticket-error { color: var(--danger); font-size: 13px; }
+    .ticket-error:empty { display: none; }
+    .ticket-detail-status { color: var(--success); font-size: 13px; }
+    .ticket-detail-status:empty { display: none; }
+    .ticket-feedback { margin-bottom: 12px; }
+    .ticket-feedback:empty { display: none; }
+    .ticket-actions { margin-top: 12px; justify-content: flex-start; }
+    .ticket-section label input, .ticket-section label select { min-width: 0; }
+    @media (max-width: 720px) {
+      .app { display: block; }
+      .sidebar { position: static; width: auto; }
+      .main { margin-left: 0; padding: 16px; }
+      .ticket-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+<link rel="stylesheet" href="../static/css/scheme-b.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header"><h2>🚢 跨境物流CRM</h2></div>
+      <nav class="sidebar-nav" aria-label="CRM导航">
+        <a href="../"><span class="icon">📊</span> 经营仪表盘</a>
+        <a href="../?tab=deals"><span class="icon">📝</span> 客户开户</a>
+        <a href="../?tab=tracking"><span class="icon">📍</span> 运踪与异常</a>
+        <a href="./" class="active" aria-current="page"><span class="icon">💬</span> 客服工单</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <header class="workorder-head">
+        <div><h1>客服工单</h1><p class="ticket-meta">演示数据保存在当前浏览器。</p></div>
+        <button type="button" class="btn btn-primary" id="newTicket" hidden>提交工单</button>
+      </header>
+      <nav class="ticket-views" aria-label="演示视角">
+        <button type="button" class="btn btn-primary" data-view="staff" aria-pressed="true">工单工作台</button>
+        <button type="button" class="btn btn-outline" data-view="client" aria-pressed="false">我的工单</button>
+      </nav>
+      <p class="ticket-feedback" id="workorderStatus" role="status"></p>
+      <div class="panel">
+        <div class="ticket-toolbar">
+          <div id="ticketFilters" class="ticket-filters" role="group" aria-label="工单筛选"></div>
+          <div id="staffControls" class="ticket-filters">
+            <label>当前经办人 <select id="currentStaff" class="form-input"></select></label>
+            <button type="button" class="btn btn-outline" id="exportTickets">导出当前列表</button>
+          </div>
+        </div>
+        <form class="crm-list-query ticket-query" id="ticketQuery" role="search">
+          <label class="wide">工单搜索<input type="search" id="ticketKeyword" placeholder="工单号、运单号或问题描述"></label>
+          <label>问题分类<select id="ticketKind"></select></label>
+          <label>工单状态<select id="ticketState"></select></label>
+          <div><button type="reset" class="btn btn-outline btn-sm">清空</button></div>
+        </form>
+        <div class="table-wrap">
+          <table class="ticket-list" aria-label="工单列表">
+            <thead><tr><th scope="col">工单编号</th><th scope="col">问题分类</th><th scope="col" id="companyColumn">客户</th><th scope="col">关联运单</th><th scope="col">问题描述</th><th scope="col">状态</th><th scope="col" id="handlerColumn">处理人</th><th scope="col">最近更新</th><th scope="col">操作</th></tr></thead>
+            <tbody id="ticketRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <dialog class="ticket-dialog" id="newTicketDialog" aria-labelledby="newTicketTitle">
+        <header><h2 id="newTicketTitle">提交工单</h2><button type="button" class="btn btn-outline btn-sm" data-close="newTicketDialog">取消</button></header>
+        <form id="newTicketForm" class="ticket-section" novalidate>
+          <div class="ticket-grid">
+            <label>问题分类 <select name="category" id="ticketCategory" class="form-input" required></select></label>
+            <label id="ticketSubcategoryField">具体问题 <select name="subcategory" id="ticketSubcategory" class="form-input" required></select></label>
+            <label>关联运单号（选填）<input name="waybill" class="form-input"></label>
+            <label>联系方式（选填）<input name="contact" class="form-input"></label>
+          </div>
+          <label class="ticket-field">问题描述 <textarea name="description" class="form-input" minlength="10" maxlength="1000" required></textarea></label>
+          <label class="ticket-field">附件（选填，最多 5 个，单个不超过 20 MB）
+            <input type="file" id="newTicketFiles" name="attachments" multiple accept="image/*,video/*,.xls,.xlsx,.pdf,.doc,.docx">
+          </label>
+          <ul id="selectedFiles" class="ticket-files" aria-label="已选附件"></ul>
+          <div class="ticket-error" id="newTicketError" role="alert"></div>
+          <div class="ticket-actions"><button class="btn btn-primary" type="submit">确认提交</button></div>
+        </form>
+      </dialog>
+      <dialog class="ticket-dialog" id="ticketDialog" aria-labelledby="ticketTitle">
+        <header>
+          <div><div id="ticketNumber" class="ticket-meta"></div><h2 id="ticketTitle">工单详情</h2></div>
+          <button type="button" class="btn btn-outline btn-sm" data-close="ticketDialog">返回列表</button>
+        </header>
+        <section class="ticket-section" aria-labelledby="ticketIssueTitle">
+          <h3 id="ticketIssueTitle">问题与资料</h3>
+          <div id="ticketContext" class="ticket-meta"></div>
+          <p id="ticketDescription" class="ticket-description"></p>
+          <ul class="ticket-files" id="ticketAttachments" aria-label="工单附件"></ul>
+        </section>
+        <section class="ticket-section" aria-labelledby="ticketHistoryTitle">
+          <h3 id="ticketHistoryTitle">客服处理说明</h3>
+          <p id="ticketReplyHistoryEmpty" class="ticket-meta"></p>
+          <ol class="ticket-updates" id="ticketReplies"></ol>
+        </section>
+        <section id="acceptSection" class="ticket-section" hidden>
+          <button type="button" class="btn btn-primary" id="acceptTicket">接单</button>
+        </section>
+        <section id="staffActions" class="ticket-section" hidden>
+          <h3 id="ticketReplyTitle">回复客户</h3>
+          <form id="ticketReplyForm" novalidate>
+            <div id="ticketTemplateLabel" class="ticket-meta">快捷模板</div>
+            <div id="ticketTemplates" class="ticket-templates" role="group" aria-labelledby="ticketTemplateLabel"></div>
+            <label class="ticket-field" for="ticketReplyText">处理说明
+              <textarea id="ticketReplyText" class="form-input" rows="4" required aria-describedby="ticketDetailError"></textarea>
+            </label>
+            <div class="ticket-actions">
+              <button class="btn btn-primary" type="submit" value="reply">保存回复</button>
+              <button class="btn btn-outline" type="submit" value="resolve">提交处理结果</button>
+            </div>
+          </form>
+          <form id="ticketTransferForm" class="ticket-field" novalidate>
+            <label class="ticket-field">转交对象 <select id="transferTo" class="form-input" required></select></label>
+            <label class="ticket-field">转交说明（选填）<input id="transferNote" class="form-input"></label>
+            <div class="ticket-actions"><button type="submit" class="btn btn-outline">确认转交</button></div>
+          </form>
+        </section>
+        <section id="clientActions" class="ticket-section" hidden>
+          <h3>确认处理结果</h3>
+          <div class="ticket-actions">
+            <button type="button" class="btn btn-primary" id="confirmResolved">确认解决</button>
+            <button type="button" class="btn btn-outline" id="reopenTicket">未解决，重开工单</button>
+          </div>
+        </section>
+        <div class="ticket-section ticket-error" id="ticketDetailError" role="alert"></div>
+        <div class="ticket-section ticket-detail-status" id="ticketDetailStatus" role="status"></div>
+      </dialog>
+      <dialog class="ticket-dialog" id="withdrawDialog" aria-labelledby="withdrawTitle">
+        <header><h2 id="withdrawTitle">撤回工单</h2></header>
+        <section class="ticket-section">
+          <p id="withdrawMessage"></p>
+          <div id="withdrawError" class="ticket-error" role="alert"></div>
+          <div class="ticket-actions">
+            <button type="button" class="btn btn-outline" data-close="withdrawDialog">取消</button>
+            <button type="button" class="btn btn-danger" id="confirmWithdraw">确认撤回</button>
+          </div>
+        </section>
+      </dialog>
+    </main>
+  </div>
+</body>
+</html>

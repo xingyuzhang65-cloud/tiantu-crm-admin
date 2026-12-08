@@ -3,10 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>跨境物流CRM - ShareAI</title>
+<title>线索管理 · 跨境物流CRM</title>
 <link rel="stylesheet" href="/tiantu-crm-admin/web/static/css/style.css">
 <script src="/tiantu-crm-admin/web/static/crm-reference-data.js"></script>
 <script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
+<link rel="stylesheet" href="../static/css/scheme-b.css">
+<script src="../static/list-columns.js"></script>
 </head>
 <body>
 <div class="app">
@@ -20,7 +22,7 @@
         <span class="icon">📊</span> 经营仪表盘
       </a>
       <a href="/leads" class="active">
-        <span class="icon">🎯</span> 线索公海池
+        <span class="icon">🎯</span> 线索管理
       </a>
       <a href="/customers" class="">
         <span class="icon">👥</span> 客户管理与商机
@@ -116,12 +118,15 @@
 .lead-form-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
 .lead-empty { padding:38px 20px; text-align:center; color:#94a3b8; font-size:13px; }
 @media(max-width:820px) { .lead-detail-body { grid-template-columns:1fr; } .lead-detail-head { flex-direction:column; } .lead-head-actions { justify-content:flex-start; } }
+body[data-specific-lead-pool] #leadsListTable [data-column="pool"],
+body[data-specific-lead-pool] #listColumnsDialog label[data-field="pool"] { display:none; }
 </style>
 
 <div id="leadListPage">
 <div class="flex-between mb-4">
-  <h1 style="font-size:22px;">🎯 线索与公海池</h1>
+  <h1 style="font-size:22px;">🎯 线索管理</h1>
   <div style="display:flex;gap:8px;">
+    <button type="button" class="btn btn-outline btn-sm" data-open-columns>显示列</button>
     <button class="btn btn-outline btn-sm" onclick="openCreateModal()">+ 新建线索</button>
     <button class="btn btn-outline btn-sm" onclick="manualReclaim()">🔄 手动回收</button>
   </div>
@@ -137,26 +142,26 @@
 
 <!-- Tab 切换 -->
 <div class="tab-bar" id="tabBar">
-  <button class="tab-btn active" onclick="switchTab('all', this)" data-tab="all">全部线索</button>
   <button class="tab-btn" onclick="switchTab('private', this)" data-tab="private">🔒 私海 (跟进中)</button>
   <button class="tab-btn" onclick="switchTab('public', this)" data-tab="public">🌊 公海 (待认领)</button>
   <button class="tab-btn" onclick="switchTab('converted', this)" data-tab="converted">✅ 已转化</button>
+  <button class="tab-btn active" onclick="switchTab('all', this)" data-tab="all">全部线索</button>
 </div>
 
 <!-- 筛选栏 -->
-<div class="filter-bar" id="filterBar">
-  <span style="font-size:13px;color:var(--text-secondary);font-weight:500;">筛选:</span>
-  <select id="filterMarket" onchange="applyFilters()">
-    <option value="">全部市场</option>
-    <option value="美国">美国</option><option value="欧洲">欧洲</option><option value="中东">中东</option><option value="东南亚">东南亚</option><option value="日韩">日韩</option><option value="澳洲">澳洲</option><option value="南美">南美</option><option value="非洲">非洲</option>
-  </select>
-  <select id="filterLogistics" onchange="applyFilters()">
-    <option value="">全部物流类型</option>
-    <option value="FBA">FBA</option><option value="一件代发">一件代发</option><option value="小包">小包</option><option value="空派">空派</option><option value="海派">海派</option>
-  </select>
-  <input type="text" id="filterKeyword" placeholder="搜索公司名/手机号..." oninput="applyFilters()">
-  <button class="btn btn-outline btn-sm" onclick="clearFilters()">清除</button>
-</div>
+<form class="crm-list-query compact-list-query" id="filterBar" onsubmit="event.preventDefault(); applyFilters()">
+  <label class="wide">关键词<input type="search" id="filterKeyword" placeholder="公司、联系人、电话、邮箱、需求或跟进内容" oninput="applyFilters()"></label>
+  <label>目标市场<select id="filterMarket" onchange="applyFilters()"></select></label>
+  <label>线索来源<select id="filterSource" onchange="applyFilters()"></select></label>
+
+  <div><button type="button" class="btn btn-outline" onclick="clearFilters()">清空</button></div>
+  <details class="more-list-filters"><summary>更多筛选</summary><div class="more-filter-fields">
+    <label>物流偏好<select id="filterLogistics" onchange="applyFilters()"></select></label>
+    <label>归属销售<select id="filterOwner" onchange="applyFilters()"></select></label>
+    <label>下次跟进自<input type="date" id="nextFrom" onchange="applyFilters()"></label>
+    <label>下次跟进至<input type="date" id="nextTo" onchange="applyFilters()"></label>
+  </div></details>
+</form>
 
 <!-- 批量操作栏 -->
 <div class="batch-bar" id="batchBar" style="display:none;">
@@ -168,269 +173,32 @@
 <!-- 线索列表 -->
 <div class="panel">
   <div class="panel-body table-wrap" style="padding:0;">
-    <table>
+    <table class="crm-fields-table" id="leadsListTable" data-previous-defaults="company contact market source pool owner next">
       <thead>
         <tr>
           <th style="width:36px;"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
-          <th>公司名称</th>
-          <th>联系人</th>
-          <th>手机号</th>
-          <th>物流偏好</th>
-          <th>目标市场</th>
-          <th>池状态</th>
-          <th>归属</th>
-          <th>回收倒计时</th>
+          <th scope="col" data-column="company" data-required>公司名称</th>
+          <th scope="col" data-column="contact">联系人</th>
+          <th scope="col" data-column="phone">手机号</th>
+          <th scope="col" data-column="market">目标市场</th>
+          <th scope="col" data-column="logistics">物流偏好</th>
+          <th scope="col" data-column="source">线索来源</th>
+          <th scope="col" data-column="source_description">来源说明</th>
+          <th scope="col" data-column="pool">池状态</th>
+          <th scope="col" data-column="owner">归属销售</th>
+          <th scope="col" data-column="last">最近跟进时间</th>
+          <th scope="col" data-column="next">下次跟进时间</th>
+          <th scope="col" data-column="count">跟进次数</th>
+          <th scope="col" data-column="hours">回收倒计时</th>
+          <th scope="col" data-column="email" data-optional>联系邮箱</th>
+          <th scope="col" data-column="product" data-optional>意向产品</th>
+          <th scope="col" data-column="recent" data-optional>最近跟进内容</th>
+          <th scope="col" data-column="created" data-optional>创建时间</th>
           <th>操作</th>
         </tr>
       </thead>
-      <tbody id="leadTableBody">
-        
-        
-        <tr data-lead-id="3" data-pool="1" data-market="欧洲" data-logistics="海派" data-search="义乌欧凯进出口有限公司 13800138003 王芳">
-          <td><input type="checkbox" class="lead-checkbox" value="3" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(3)" style="font-weight:600;color:var(--primary-light);">义乌欧凯进出口有限公司</a></td>
-          <td>王芳</td>
-          <td style="font-family:monospace;font-size:13px;">13800138003</td>
-          <td>
-            
-            <span class="badge badge-blue">海派</span>
-            
-          </td>
-          <td>欧洲</td>
-          <td>
-            <span class="badge badge-blue">🔒 私海</span>
-            
-          </td>
-          <td>李强</td>
-          <td>
-            
-            <span class="countdown-warn" style="font-family:monospace;">
-              ⏱ 剩 95h
-            </span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(3, true)">跟进</button>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(3)">详情</button>
-          </td>
-        </tr>
-        
-        
-        <tr data-lead-id="4" data-pool="0" data-market="日韩" data-logistics="海派" data-search="杭州锐思科技有限公司 13800138004 赵总">
-          <td><input type="checkbox" class="lead-checkbox" value="4" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(4)" style="font-weight:600;color:var(--primary-light);">杭州锐思科技有限公司</a></td>
-          <td>赵总</td>
-          <td style="font-family:monospace;font-size:13px;">13800138004</td>
-          <td>
-            
-            <span class="badge badge-blue">海派</span>
-            
-          </td>
-          <td>日韩</td>
-          <td>
-            <span class="badge badge-gray">🌊 公海</span>
-            
-          </td>
-          <td><span style="color:var(--text-secondary);">-</span></td>
-          <td>
-            
-            <span style="color:var(--text-secondary);">-</span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-primary btn-sm" onclick="claimLead(4)">认领</button>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(4)">详情</button>
-          </td>
-        </tr>
-        
-        
-        <tr data-lead-id="5" data-pool="0" data-market="欧洲" data-logistics="海派" data-search="东莞联达塑胶制品有限公司 13800138005 孙经理">
-          <td><input type="checkbox" class="lead-checkbox" value="5" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(5)" style="font-weight:600;color:var(--primary-light);">东莞联达塑胶制品有限公司</a></td>
-          <td>孙经理</td>
-          <td style="font-family:monospace;font-size:13px;">13800138005</td>
-          <td>
-            
-            <span class="badge badge-blue">海派</span>
-            
-          </td>
-          <td>欧洲</td>
-          <td>
-            <span class="badge badge-gray">🌊 公海</span>
-            
-          </td>
-          <td><span style="color:var(--text-secondary);">-</span></td>
-          <td>
-            
-            <span style="color:var(--text-secondary);">-</span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-primary btn-sm" onclick="claimLead(5)">认领</button>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(5)">详情</button>
-          </td>
-        </tr>
-        
-        
-        <tr data-lead-id="6" data-pool="1" data-market="美国" data-logistics="海派" data-search="宁波远洋国际贸易有限公司 13800138006 周董">
-          <td><input type="checkbox" class="lead-checkbox" value="6" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(6)" style="font-weight:600;color:var(--primary-light);">宁波远洋国际贸易有限公司</a></td>
-          <td>周董</td>
-          <td style="font-family:monospace;font-size:13px;">13800138006</td>
-          <td>
-            
-            <span class="badge badge-blue">海派</span>
-            
-          </td>
-          <td>美国</td>
-          <td>
-            <span class="badge badge-blue">🔒 私海</span>
-            
-          </td>
-          <td>张晓明</td>
-          <td>
-            
-            <span class="countdown-warn" style="font-family:monospace;">
-              ⏱ 剩 71h
-            </span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(6, true)">跟进</button>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(6)">详情</button>
-          </td>
-        </tr>
-        
-        
-        <tr data-lead-id="7" data-pool="0" data-market="欧洲" data-logistics="FBA" data-search="AmazonSeller-DE GmbH +49-176-1234567 Michael Braun">
-          <td><input type="checkbox" class="lead-checkbox" value="7" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(7)" style="font-weight:600;color:var(--primary-light);">AmazonSeller-DE GmbH</a></td>
-          <td>Michael Braun</td>
-          <td style="font-family:monospace;font-size:13px;">+49-176-1234567</td>
-          <td>
-            
-            <span class="badge badge-blue">FBA</span>
-            
-          </td>
-          <td>欧洲</td>
-          <td>
-            <span class="badge badge-gray">🌊 公海</span>
-            
-          </td>
-          <td><span style="color:var(--text-secondary);">-</span></td>
-          <td>
-            
-            <span style="color:var(--text-secondary);">-</span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-primary btn-sm" onclick="claimLead(7)">认领</button>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(7)">详情</button>
-          </td>
-        </tr>
-        
-        
-        <tr data-lead-id="8" data-pool="2" data-market="中东" data-logistics="一件代发" data-search="同行-深圳快运通 13800138007 黄某">
-          <td><input type="checkbox" class="lead-checkbox" value="8" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(8)" style="font-weight:600;color:var(--primary-light);">同行-深圳快运通</a></td>
-          <td>黄某</td>
-          <td style="font-family:monospace;font-size:13px;">13800138007</td>
-          <td>
-            
-            <span class="badge badge-blue">一件代发</span>
-            
-          </td>
-          <td>中东</td>
-          <td>
-            <span class="badge badge-green">✅ 已转化</span>
-            
-          </td>
-          <td>李强</td>
-          <td>
-            
-            <span style="color:var(--success);font-size:12px;">已转化</span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(8)">详情</button>
-          </td>
-        </tr>
-        
-        
-        <tr data-lead-id="1" data-pool="1" data-market="美国" data-logistics="FBA" data-search="深圳思科达电子有限公司 13800138001 陈总">
-          <td><input type="checkbox" class="lead-checkbox" value="1" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(1)" style="font-weight:600;color:var(--primary-light);">深圳思科达电子有限公司</a></td>
-          <td>陈总</td>
-          <td style="font-family:monospace;font-size:13px;">13800138001</td>
-          <td>
-            
-            <span class="badge badge-blue">FBA</span>
-            
-          </td>
-          <td>美国</td>
-          <td>
-            <span class="badge badge-blue">🔒 私海</span>
-            
-          </td>
-          <td>张晓明</td>
-          <td>
-            
-            <span class="countdown-warn" style="font-family:monospace;">
-              ⏱ 剩 47h
-            </span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(1, true)">跟进</button>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(1)">详情</button>
-          </td>
-        </tr>
-        
-        
-        <tr data-lead-id="2" data-pool="0" data-market="欧洲" data-logistics="空派" data-search="广州恒通服装贸易有限公司 13800138002 李经理">
-          <td><input type="checkbox" class="lead-checkbox" value="2" onchange="updateBatchBar()"></td>
-          <td><a href="javascript:void(0)" onclick="openDetailModal(2)" style="font-weight:600;color:var(--primary-light);">广州恒通服装贸易有限公司</a></td>
-          <td>李经理</td>
-          <td style="font-family:monospace;font-size:13px;">13800138002</td>
-          <td>
-            
-            <span class="badge badge-blue">空派</span>
-            
-          </td>
-          <td>欧洲</td>
-          <td>
-            <span class="badge badge-gray">🌊 公海</span>
-            
-          </td>
-          <td><span style="color:var(--text-secondary);">-</span></td>
-          <td>
-            
-            <span style="color:var(--text-secondary);">-</span>
-            
-          </td>
-          <td>
-            
-            <button class="btn btn-primary btn-sm" onclick="claimLead(2)">认领</button>
-            
-            <button class="btn btn-outline btn-sm" onclick="openDetailModal(2)">详情</button>
-          </td>
-        </tr>
-        
-      </tbody>
-    </table>
+      <tbody id="leadTableBody"></tbody>
+    </table><p class="query-empty" id="leadEmpty" hidden>没有匹配的线索，请调整查询条件。</p>
     
   </div>
 </div>
@@ -443,15 +211,22 @@
 </div>
 </div>
 
+<dialog id="listColumnsDialog" class="list-columns-dialog" aria-labelledby="listColumnsTitle">
+  <h2 id="listColumnsTitle">显示列</h2>
+  <div class="column-choices"></div>
+  <form method="dialog"><button type="button" class="btn btn-outline" data-defaults>恢复默认</button><button class="btn btn-primary">完成</button></form>
+</dialog>
 <section id="leadDetailPage" class="lead-detail-page" aria-label="线索详情"></section>
 
 <script>
 // ═══════════════════════════════════════════
 // Tab 切换
 // ═══════════════════════════════════════════
+const leadColumns = crmListColumns('leadsListTable', htmlEscapeLead);
 var currentTab = 'all';
 function switchTab(tab, btn) {
   currentTab = tab;
+  document.body.toggleAttribute('data-specific-lead-pool', tab !== 'all');
   document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
   applyFilters();
@@ -461,32 +236,28 @@ function switchTab(tab, btn) {
 // 筛选逻辑
 // ═══════════════════════════════════════════
 function applyFilters() {
-  var market = document.getElementById('filterMarket').value;
-  var logistics = document.getElementById('filterLogistics').value;
-  var keyword = document.getElementById('filterKeyword').value.toLowerCase();
-  var rows = document.querySelectorAll('#leadTableBody tr');
-  rows.forEach(function(row) {
-    var show = true;
-    // Tab filter (pool)
-    if (currentTab !== 'all') {
-      var tabMap = {private:'1', public:'0', converted:'2'};
-      if (row.dataset.pool !== tabMap[currentTab]) show = false;
-    }
-    // Market filter
-    if (market && row.dataset.market !== market) show = false;
-    // Logistics filter
-    if (logistics && row.dataset.logistics !== logistics) show = false;
-    // Keyword search
-    if (keyword && row.dataset.search.toLowerCase().indexOf(keyword) === -1) show = false;
-    row.style.display = show ? '' : 'none';
-  });
+  const form = document.getElementById('filterBar');
+  const value = id => form.querySelector('#' + id).value.trim();
+  const keyword = value('filterKeyword').toLowerCase();
+  const pool = { private: '1', public: '0', converted: '2' }[currentTab];
+  const from = value('nextFrom'), to = value('nextTo');
+  const facets = [['filterMarket','market'], ['filterLogistics','logistics'], ['filterSource','source'], ['filterOwner','owner']];
+  let matches = 0;
+  for (const row of document.querySelectorAll('#leadTableBody tr')) {
+    const data = row.dataset;
+    const visible = (!pool || pool === data.pool) && data.search.includes(keyword)
+      && facets.every(([id,key]) => !value(id) || value(id) === data[key])
+      && (!from || data.next >= from) && (!to || (data.next && data.next <= to));
+    row.style.display = visible ? '' : 'none';
+    if (visible) matches++; else row.querySelector('input').checked = false;
+  }
+  document.getElementById('leadEmpty').hidden = matches > 0;
+  document.getElementById('selectAll').checked = matches > 0 && document.querySelectorAll('.lead-checkbox:checked').length === matches;
+  leadColumns.updateFilterCount();
   updateBatchBar();
 }
-
 function clearFilters() {
-  document.getElementById('filterMarket').value = '';
-  document.getElementById('filterLogistics').value = '';
-  document.getElementById('filterKeyword').value = '';
+  document.getElementById('filterBar').reset();
   applyFilters();
 }
 
@@ -560,6 +331,7 @@ function openCreateModal() {
     + '<div class="field"><label>邮箱</label><input id="crEmail" placeholder="联系邮箱"></div>'
     + '<div class="field"><label>来源</label><input id="crSource" placeholder="展会/社媒/独立站等"></div>'
     + '</div>'
+    + '<label for="crSourceDescription">来源说明</label><input id="crSourceDescription" placeholder="例如展会名称或介绍渠道（选填）">'
     + '<label>意向产品/备注</label>'
     + '<textarea id="crNote" rows="2" placeholder="客户的物流需求或意向产品描述..."></textarea>'
     + '<div class="modal-actions">'
@@ -583,6 +355,7 @@ async function doCreateLead() {
     contact_mobile: mobile,
     email: document.getElementById('crEmail').value.trim(),
     source: document.getElementById('crSource').value.trim(),
+    source_description: document.getElementById('crSourceDescription').value.trim(),
     logistics_type: document.getElementById('crLogistics').value,
     target_market: document.getElementById('crMarket').value,
     product_interest: document.getElementById('crNote').value.trim()
@@ -667,7 +440,7 @@ async function openDetailModal(leadId, openFollowForm) {
   html += '<button class="btn btn-outline btn-sm" onclick="closeLeadDetail()">← 返回线索列表</button></div></header>'
     + '<div class="lead-detail-body"><aside><section class="lead-detail-card"><div class="lead-card-title"><span>线索画像</span><span class="badge badge-blue">' + htmlEscapeLead(lead.logistics_type || '待确认') + '</span></div><div class="lead-card-body">'
     + '<div class="lead-metrics"><div class="lead-metric"><strong>' + Number(lead.follow_count || 0) + '</strong><span>跟进次数</span></div><div class="lead-metric"><strong>' + htmlEscapeLead(lead.target_market || '-') + '</strong><span>目标市场</span></div><div class="lead-metric"><strong>' + countdown + '</strong><span>回收倒计时</span></div></div>'
-    + '<div class="lead-profile"><div><label>联系人</label><strong>' + htmlEscapeLead(lead.contact_name || '-') + '</strong></div><div><label>联系电话</label><strong style="font-family:ui-monospace,monospace;">' + htmlEscapeLead(lead.contact_mobile || '-') + '</strong></div><div class="wide"><label>联系邮箱</label><strong>' + htmlEscapeLead(lead.email || '-') + '</strong></div><div><label>线索来源</label><strong>' + htmlEscapeLead(lead.source || '-') + '</strong></div><div><label>归属销售</label><strong>' + htmlEscapeLead(lead.owner || '暂无（公海）') + '</strong></div><div><label>物流偏好</label><strong>' + htmlEscapeLead(lead.logistics_type || '-') + '</strong></div><div><label>国家 / 市场</label><strong>' + htmlEscapeLead(lead.country || lead.target_market || '-') + '</strong></div><div class="wide"><label>意向产品 / 需求</label><strong>' + htmlEscapeLead(lead.product_interest || lead.latest_follow?.content || '待进一步沟通确认') + '</strong></div></div>'
+    + '<div class="lead-profile"><div><label>联系人</label><strong>' + htmlEscapeLead(lead.contact_name || '-') + '</strong></div><div><label>联系电话</label><strong style="font-family:ui-monospace,monospace;">' + htmlEscapeLead(lead.contact_mobile || '-') + '</strong></div><div class="wide"><label>联系邮箱</label><strong>' + htmlEscapeLead(lead.email || '-') + '</strong></div><div><label>线索来源</label><strong>' + htmlEscapeLead(lead.source || '-') + '</strong></div><div class="wide"><label>来源说明</label><strong id="leadSourceDescription">' + htmlEscapeLead(lead.source_description || '—') + '</strong>' + (lead.lead_status === 1 ? ' <button class="btn btn-outline btn-sm" id="editLeadSource" type="button">编辑</button>' : '') + '</div><div><label>归属销售</label><strong>' + htmlEscapeLead(lead.owner || '暂无（公海）') + '</strong></div><div><label>物流偏好</label><strong>' + htmlEscapeLead(lead.logistics_type || '-') + '</strong></div><div><label>国家 / 市场</label><strong>' + htmlEscapeLead(lead.country || lead.target_market || '-') + '</strong></div><div class="wide"><label>意向产品 / 需求</label><strong>' + htmlEscapeLead(lead.product_interest || lead.latest_follow?.content || '待进一步沟通确认') + '</strong></div></div>'
     + '<div class="lead-risk' + riskClass + '" style="margin-top:15px;">' + riskText + '</div></div></section><div id="convertConfirmArea" style="margin-top:12px;"></div></aside>'
     + '<section class="lead-detail-card"><div class="lead-card-title"><span>跟进动态</span><span style="font-size:12px;color:#64748b;font-weight:400;">共 ' + followUps.length + ' 条</span></div><div class="lead-card-body"><div id="followUpFormArea"></div>';
   if (followUps.length === 0) {
@@ -683,6 +456,19 @@ async function openDetailModal(leadId, openFollowForm) {
   }
   html += '</div></section></div></div>';
   detailPage.innerHTML = html;
+  if (lead.lead_status === 1) document.getElementById('editLeadSource').onclick = function () {
+    openModal('<h3>编辑来源说明</h3><form id="leadSourceForm"><label for="leadSourceInput">来源说明</label><input id="leadSourceInput"><div class="modal-actions"><button type="button" class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary">保存</button></div></form>');
+    var input = document.getElementById('leadSourceInput');
+    input.value = lead.source_description || '';
+    input.focus();
+    document.getElementById('leadSourceForm').onsubmit = async function (event) {
+      event.preventDefault();
+      var result = await apiPost('/api/leads/' + leadId + '/source-description', { source_description: input.value.trim() });
+      if (!result.ok) return showToast(result.msg, 'error');
+      closeModal();
+      openDetailModal(leadId);
+    };
+  };
   if (openFollowForm && lead.lead_status === 1) setTimeout(function() { showFollowUpForm(leadId); }, 0);
 }
 
@@ -691,6 +477,7 @@ function closeLeadDetail() {
   var detailPage = document.getElementById('leadDetailPage');
   detailPage.classList.remove('show');
   detailPage.innerHTML = '';
+  window.refreshLeadList();
   listPage.style.display = '';
   window.scrollTo({ top:0, behavior:'auto' });
 }
@@ -873,8 +660,13 @@ async function apiGet(url) {
   let r = await fetch(url);
   return r.json();
 }
-async function apiPost(url) {
-  let r = await fetch(url, {method:'POST'});
+async function apiPost(url, data) {
+  const options = {method:'POST'};
+  if (data !== undefined) {
+    options.headers = {'Content-Type':'application/json'};
+    options.body = JSON.stringify(data);
+  }
+  let r = await fetch(url, options);
   return r.json();
 }
 </script>

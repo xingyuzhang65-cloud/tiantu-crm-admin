@@ -113,23 +113,26 @@
   }
 
   function renderList() {
-    $('openingTabs').innerHTML = Object.entries({ all: ['全部'], ...statuses }).map(([key, [label]]) => {
+    $('openingTabs').innerHTML = Object.entries({ ...statuses, all: ['全部'] }).map(([key, [label]]) => {
       const count = key === 'all' ? records.length : records.filter(item => item.status === key).length;
       return '<button type="button" data-status="' + key + '" aria-pressed="' + (selectedStatus === key) + '">' + label + '<span>' + count + '</span></button>';
     }).join('');
     const keyword = $('openingSearch').value.trim().toLowerCase();
     const system = $('openingSystem').value;
     const filtered = records.filter(item => (selectedStatus === 'all' || selectedStatus === item.status) && (!system || system === item.system)
-      && (!keyword || [item.number, item.subject.customerName, item.subject.company, item.activation?.code, item.activation?.login].join(' ').toLowerCase().includes(keyword)))
+      && (!$('openingContract').value || item.subject.contract === $('openingContract').value)
+      && (!keyword || [item.subject.sales, item.subject.support, item.subject.businessUnit, item.number, item.subject.customerName, item.subject.company, item.activation?.code, item.activation?.login].join(' ').toLowerCase().includes(keyword)))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.number.localeCompare(a.number));
     const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
     page = Math.max(1, Math.min(page, pages));
     $('openingRows').innerHTML = filtered.slice((page - 1) * pageSize, page * pageSize).map(item => (
       '<tr><td><div class="deal-customer">' + escape(item.subject.customerName || item.subject.company || '未填写客户名称') + '</div>'
       + '<small>' + escape(item.activation?.code || item.subject.company || '—') + '</small></td><td class="deal-number">' + escape(item.number) + '</td>'
-      + '<td>' + systems[item.system] + '</td><td>' + pill(item.status) + '</td><td>' + escape(item.subject.support || '—') + '</td><td class="deal-date">'
+      + '<td>' + systems[item.system] + '</td><td>' + pill(item.status) + '</td><td>' + escape(item.subject.sales || '—') + '<small>' + escape(item.subject.support || '—') + '</small></td>'
+      + '<td>' + escape(item.subject.businessUnit || '—') + '</td><td>' + escape((item.system === 'tiantu' ? item.subject.outsideTerm : item.subject.paymentTerm) || '—') + '</td>'
+      + '<td>' + escape(item.subject.contract || '—') + '</td><td class="deal-date">'
       + escape(item.updatedAt) + '</td><td><button class="btn btn-outline btn-sm" type="button" data-open="' + escape(item.id) + '">' + (isEditable(item) ? '继续办理' : '查看详情') + '</button></td></tr>'
-    )).join('') || '<tr><td class="deals-empty" colspan="7">暂无符合条件的开户申请</td></tr>';
+    )).join('') || '<tr><td class="deals-empty" colspan="10">暂无符合条件的开户申请</td></tr>';
     $('openingCount').textContent = '共 ' + filtered.length + ' 条';
     $('openingPage').textContent = '第 ' + page + ' / ' + pages + ' 页';
     $('openingPrev').disabled = page === 1;
@@ -489,8 +492,8 @@
       renderList();
       $('openingTabs').querySelector('[data-status="' + selectedStatus + '"]').focus();
     });
-    for (const [id, name] of [['openingSearch', 'input'], ['openingSystem', 'change']]) $(id).addEventListener(name, () => { page = 1; renderList(); });
-    $('openingReset').addEventListener('click', () => { $('openingSearch').value = ''; $('openingSystem').value = ''; selectedStatus = 'all'; page = 1; renderList(); });
+    for (const [id, name] of [['openingSearch', 'input'], ['openingSystem', 'change'], ['openingContract','change']]) $(id).addEventListener(name, () => { page = 1; renderList(); });
+    $('openingReset').addEventListener('click', () => { $('openingSearch').value = ''; $('openingSystem').value = ''; $('openingContract').value = ''; selectedStatus = 'all'; page = 1; renderList(); });
     for (const [id, move] of [['openingPrev', -1], ['openingNext', 1]]) $(id).addEventListener('click', () => { page += move; renderList(); });
     $('openingRows').addEventListener('click', event => { const button = event.target.closest('[data-open]'); if (button) openRecord(button.dataset.open); });
     $('newOpening').addEventListener('click', () => newRecord(query.get('customer')));
@@ -568,7 +571,7 @@
       }
     } catch (error) {
       $('newOpening').disabled = true;
-      $('openingRows').innerHTML = '<tr><td colspan="7" class="deals-empty">' + escape(error.message || '开户列表载入失败，请刷新重试') + '</td></tr>';
+      $('openingRows').innerHTML = '<tr><td colspan="10" class="deals-empty">' + escape(error.message || '开户列表载入失败，请刷新重试') + '</td></tr>';
     }
   }
 

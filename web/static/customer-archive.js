@@ -128,6 +128,7 @@
     return {
       company_name: customer.company_name || customer.customer_name,
       contact_name: customer.contact_name,
+      source_description: customer.source_description,
       mobile: customer.mobile ?? original['电话'],
       email: original['邮箱'],
       region: profile?.region,
@@ -148,7 +149,7 @@
   function editArchive(values, save) {
     const inputs = [
       ['company_name', '公司名称', 'text', true], ['contact_name', '主要联系人'],
-      ['mobile', '电话', 'tel'], ['email', '邮箱', 'email'], ...profileFields,
+      ['mobile', '电话', 'tel'], ['email', '邮箱', 'email'], ['source_description', '来源说明'], ...profileFields,
     ];
     const controls = inputs.map(([key, label, type = 'text', required]) => {
       const value = values[key] === '-' ? '' : values[key];
@@ -184,7 +185,7 @@
       ${profile ? notices(profile) : ''}
       ${section('archive-profile', '企业资料与运输偏好', fields([
         ['客户编号', customer.id], ['客户类型', (customer.tags || [])[1]], ['客户归属', ownerName(customer.owner)],
-        ['主要联系人', values.contact_name], ['电话', values.mobile], ['邮箱', values.email], ...detailFields,
+        ['客户来源', customer.source], ['来源说明', values.source_description], ['主要联系人', values.contact_name], ['电话', values.mobile], ['邮箱', values.email], ...detailFields,
       ]))}
       ${profile ? `<div class="archive-columns">${volumeCard(profile)}${orderCard(profile, shipments)}</div>
       <div class="archive-columns">${opportunityCard(customer, profile)}${creditCard(profile)}</div>

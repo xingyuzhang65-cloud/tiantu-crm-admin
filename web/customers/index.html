@@ -8,6 +8,8 @@
 <script src="/tiantu-crm-admin/web/static/crm-reference-data.js"></script>
 <script src="/tiantu-crm-admin/web/static/customer-archive-data.js"></script>
 <script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
+<link rel="stylesheet" href="../static/css/scheme-b.css">
+<script src="../static/list-columns.js"></script>
 </head>
 <body>
 <div class="app">
@@ -21,7 +23,7 @@
         <span class="icon">📊</span> 经营仪表盘
       </a>
       <a href="/leads" class="">
-        <span class="icon">🎯</span> 线索公海池
+        <span class="icon">🎯</span> 线索管理
       </a>
       <a href="/customers" class="active">
         <span class="icon">👥</span> 客户管理与商机
@@ -95,7 +97,7 @@
 <div class="crm-head">
   <div>
     <h1 class="crm-title">客户管理</h1>
-    <div class="muted">按 PRD 还原我的客户、公司池、即将掉保、全部、成交客户五个业务视图</div>
+
   </div>
   <div class="crm-actions">
     <a class="btn btn-outline btn-sm" href="/tiantu-crm-admin/web/?tab=deals" target="_top">客户开户</a>
@@ -111,40 +113,27 @@
 <div class="tab-strip" id="tabStrip"></div>
 
 <div class="filter-panel">
-  <div class="filter-row">
-    <select id="keywordField">
-      <option value="customer_name">客户名称</option>
-      <option value="company_name">公司名称</option>
-      <option value="mobile">手机号</option>
-      <option value="legal_person">公司法人</option>
-      <option value="owner_name">负责人</option>
-    </select>
-    <input id="keywordInput" placeholder="输入关键词搜索">
-    <select id="followStatus">
-      <option value="">全部跟进状态</option>
-      <option value="INITIAL_VISIT">初访</option>
-      <option value="INTERESTED">有意向</option>
-      <option value="QUOTED">报价</option>
-      <option value="CLOSED">成交</option>
-      <option value="TEMP_HOLD">暂时搁置</option>
-    </select>
-    <select id="sourceFilter">
-      <option value="">全部来源</option>
-      <option value="已登记">已登记</option>
-      <option value="独立开发">独立开发</option>
-    </select>
-    <select id="lastFollowRange">
-      <option value="">最后跟进时间</option>
-      <option value="today">今天</option>
-      <option value="yesterday">昨天</option>
-      <option value="7d">最近7天</option>
-    </select>
-    <div style="display:flex;gap:8px;">
-      <button class="btn btn-primary btn-sm" onclick="reloadFirstPage()">搜索</button>
-      <button class="btn btn-outline btn-sm" onclick="clearFilters()">清空</button>
-    </div>
-  </div>
-  <div class="filter-help" id="filterHelp"></div>
+  <form class="crm-list-query compact-list-query customer-query" onsubmit="event.preventDefault(); reloadFirstPage()">
+    <label>搜索范围<select id="keywordField"><option value="all">综合搜索</option><option value="customer_name">客户名称</option><option value="company_name">公司名称</option><option value="contact">联系人</option><option value="mobile">手机号</option><option value="legal_person">公司法人</option><option value="owner_name">负责人</option></select></label>
+    <label class="wide">关键词<input type="search" id="keywordInput" placeholder="客户、联系人、线路、货品、商机或跟进内容"></label>
+    <label>跟进状态<select id="followStatus"><option value="">全部</option><option value="INITIAL_VISIT">初访</option><option value="INTERESTED">有意向</option><option value="QUOTED">报价</option><option value="CLOSED">成交</option><option value="TEMP_HOLD">暂时搁置</option></select></label>
+
+
+
+
+    <div><button class="btn btn-primary btn-sm">搜索</button> <button type="button" class="btn btn-outline btn-sm" onclick="clearFilters()">清空</button></div>
+  <details class="more-list-filters"><summary>更多筛选</summary><div class="more-filter-fields">
+    <label>客户来源<select id="sourceFilter"><option value="">全部</option></select></label>
+    <label>目标市场<select id="market"><option value="">全部</option></select></label>
+    <label>商机阶段<select id="stage"><option value="">全部</option></select></label>
+    <label>报价状态<select id="quote"><option value="">全部</option></select></label>
+    <label>授信状态<select id="credit"><option value="">全部</option></select></label>
+    <label>货量趋势<select id="trend"><option value="">全部</option></select></label>
+    <label>近30天订单<select id="shipment"><option value="">全部</option><option value="active">有订单</option><option value="empty">无订单</option><option value="exception">有异常单</option></select></label>
+    <label>最近跟进<select id="lastFollowRange"><option value="">全部时间</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">最近7天</option></select></label>
+  </div></details>
+</form>
+
 </div>
 
 <div class="toolbar">
@@ -153,23 +142,50 @@
     <span class="muted" id="selectedText">已勾选本页 0 个客户</span>
     <button class="btn btn-outline btn-sm" id="selectAllResultsBtn" onclick="selectAllResults()" style="display:none;">勾选全部匹配客户</button>
   </div>
-  <div class="bulk-actions" id="bulkActions"></div>
+  <div class="bulk-actions"><div class="bulk-actions" id="bulkActions"></div><button type="button" class="btn btn-outline btn-sm" data-open-columns>显示列</button></div>
 </div>
 
+<dialog id="listColumnsDialog" class="list-columns-dialog" aria-labelledby="listColumnsTitle">
+  <h2 id="listColumnsTitle">显示列</h2>
+  <div class="column-choices"></div>
+  <form method="dialog"><button type="button" class="btn btn-outline" data-defaults>恢复默认</button><button class="btn btn-primary">完成</button></form>
+</dialog>
 <div class="table-panel">
   <div class="table-wrap">
-    <table>
+    <table class="crm-fields-table" id="customersListTable" data-previous-defaults="name contact owner market follow orders last">
       <thead>
         <tr>
           <th style="width:36px;"><input type="checkbox" id="checkAll" onchange="togglePageSelection()"></th>
-          <th>客户/公司</th>
-          <th>Hot联系方式</th>
-          <th>负责人</th>
-          <th>所属状态</th>
-          <th>跟进状态</th>
-          <th>最近跟进</th>
-          <th>保护/成交时间</th>
-          <th>创建时间</th>
+          <th scope="col" data-column="name" data-required>客户名称</th>
+          <th scope="col" data-column="grade">客户等级</th>
+          <th scope="col" data-column="contact">联系人</th>
+          <th scope="col" data-column="phone">手机号</th>
+          <th scope="col" data-column="owner">负责人</th>
+          <th scope="col" data-column="market">目标市场</th>
+          <th scope="col" data-column="route">主营线路</th>
+          <th scope="col" data-column="follow">跟进状态</th>
+          <th scope="col" data-column="stage">商机阶段</th>
+          <th scope="col" data-column="orders">近30天订单数</th>
+          <th scope="col" data-column="change">货量环比</th>
+          <th scope="col" data-column="quote">报价状态</th>
+          <th scope="col" data-column="last">最近跟进时间</th>
+          <th scope="col" data-column="company" data-optional>公司名称</th>
+          <th scope="col" data-column="source" data-optional>客户来源</th>
+          <th scope="col" data-column="source_description" data-optional>来源说明</th>
+          <th scope="col" data-column="type" data-optional>客户类型</th>
+          <th scope="col" data-column="tags" data-optional>其他标签</th>
+          <th scope="col" data-column="ownership" data-optional>所属状态</th>
+          <th scope="col" data-column="pool" data-optional>客户池</th>
+          <th scope="col" data-column="cargo" data-optional>货品</th>
+          <th scope="col" data-column="service" data-optional>服务需求</th>
+          <th scope="col" data-column="exceptions" data-optional>异常订单数</th>
+          <th scope="col" data-column="volume" data-optional>11月货量</th>
+          <th scope="col" data-column="opportunity" data-optional>商机名称</th>
+          <th scope="col" data-column="credit" data-optional>授信状态</th>
+          <th scope="col" data-column="recent" data-optional>最近跟进内容</th>
+          <th scope="col" data-column="protect" data-optional>保护到期时间</th>
+          <th scope="col" data-column="closed" data-optional>成交时间</th>
+          <th scope="col" data-column="created" data-optional>创建时间</th>
           <th>操作</th>
         </tr>
       </thead>
@@ -195,8 +211,8 @@ const TABS = [
   { key: 'my', label: '我的客户' },
   { key: 'pool', label: '公司池' },
   { key: 'expiring', label: '即将掉保', danger: true },
-  { key: 'all', label: '全部' },
   { key: 'closed', label: '成交客户' },
+  { key: 'all', label: '全部' },
 ];
 const FOLLOW_LABELS = {
   INITIAL_VISIT: '初访',
@@ -210,11 +226,21 @@ let page = 1;
 let total = 0;
 let tabCounts = {};
 let records = [];
+let matchedIds = [];
+let requestVersion = 0;
+let appliedQuery = '';
+window.customerExportQuery = () => appliedQuery;
 let selected = new Set();
 let selectedAll = false;
 
 const el = id => document.getElementById(id);
 const htmlEscape = v => String(v ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+
+const customerColumns = crmListColumns('customersListTable', htmlEscape);
+el('customerRows').addEventListener('click', event => {
+  const button = event.target.closest('[data-contact-id]');
+  if (button) showHotNumber(records.find(r => String(r.id) === button.dataset.contactId)?.mobile);
+});
 
 function renderTabs() {
   el('tabStrip').innerHTML = TABS.map(t => `
@@ -255,27 +281,21 @@ function renderBulkActions() {
   };
   el('bulkActions').innerHTML = (actionsByTab[activeTab] || []).map(([key, label]) =>
     `<button class="btn btn-outline btn-sm" onclick="openBatch('${key}')">${label}</button>`
-  ).join('') + '<button class="btn btn-outline btn-sm" onclick="placeholderAction(\'自定义表格\')">自定义表格</button>';
+  ).join('');
 }
 
 function updateFilterHelp() {
-  const text = {
-    my: '我的客户：支持字段、来源、跟进状态、最后跟进时间、负责人范围筛选。',
-    pool: '公司池：重点支持领取、转移给他人、变更客户公海等操作；负责人为空。',
-    expiring: '即将掉保：按保护到期时间计算，新增有效跟进后会退出该视图。',
-    all: '全部：聚合查询视图，不作为真实状态存储。',
-    closed: '成交客户：跟进状态为成交，支持按成交时间和负责人维护。',
-  };
-  el('filterHelp').textContent = text[activeTab] || '';
   el('followStatus').disabled = activeTab === 'pool' || activeTab === 'closed';
   el('lastFollowRange').disabled = activeTab === 'closed';
+  customerColumns.updateFilterCount();
 }
 
 async function fetchData() {
+  const version = ++requestVersion;
   renderTabs();
   renderBulkActions();
   updateFilterHelp();
-  el('customerRows').innerHTML = '<tr><td colspan="10" class="empty-inline">正在加载...</td></tr>';
+  el('customerRows').innerHTML = '<tr><td colspan="32" class="empty-inline">正在加载...</td></tr>';
   const params = new URLSearchParams({
     tab: activeTab,
     page,
@@ -287,14 +307,24 @@ async function fetchData() {
     ['followStatus', 'follow_status'],
     ['sourceFilter', 'source'],
     ['lastFollowRange', 'last_follow_range'],
+    ...['market','stage','quote','credit','trend','shipment'].map(id => [id,id]),
   ]) {
     const v = el(id).value.trim();
-    if (v) params.set(key, v);
+    if (v && !el(id).disabled) params.set(key, v);
   }
   const res = await fetch(`/api/crm/customers?${params.toString()}`).then(r => r.json());
+  if (version !== requestVersion) return;
   if (!res.ok) {
-    el('customerRows').innerHTML = '<tr><td colspan="10" class="empty-inline">加载失败，请刷新后重试</td></tr>';
+    el('customerRows').innerHTML = '<tr><td colspan="32" class="empty-inline">加载失败，请刷新后重试</td></tr>';
     return;
+  }
+  appliedQuery = params.toString();
+  matchedIds = res.matched_ids || [];
+  el('checkAll').checked = false;
+  for (const [key, values] of Object.entries(res.options || {})) {
+    const select = el(key === 'source' ? 'sourceFilter' : key), selected = select.value;
+    select.replaceChildren(new Option('全部',''), ...values.map(text => new Option(text,text)));
+    if (values.includes(selected)) select.value = selected;
   }
   records = res.records || [];
   total = res.total || 0;
@@ -307,35 +337,33 @@ async function fetchData() {
 }
 
 function renderRows() {
+  el('pageText').textContent = '第 ' + page + ' 页 / 共 ' + Math.max(1, Math.ceil(total / Number(el('pageSize').value))) + ' 页';
+  el('totalText').textContent = '共 ' + total + ' 条';
   if (!records.length) {
-    el('customerRows').innerHTML = '<tr><td colspan="10" class="empty-inline">暂无数据</td></tr>';
+    el('customerRows').innerHTML = '<tr><td colspan="32" class="empty-inline">暂无数据</td></tr>';
     return;
   }
   el('customerRows').innerHTML = records.map(r => {
-    const statusClass = r.ownership_status === 'EXPIRING_PROTECTION' ? 'red' : r.ownership_status === 'CLOSED_CUSTOMER' ? 'green' : r.ownership_status === 'COMPANY_POOL' ? 'orange' : 'blue';
-    const timeLabel = r.ownership_status === 'CLOSED_CUSTOMER' ? '成交' : '保护到期';
-    const timeValue = r.ownership_status === 'CLOSED_CUSTOMER' ? r.closed_at : r.protect_expire_at;
-    return `
-      <tr>
-        <td><input type="checkbox" class="row-check" value="${r.id}" onchange="toggleRow(${r.id}, this.checked)"></td>
-        <td>
-          <div class="customer-link" onclick="openCustomer(${r.id})">${htmlEscape(r.customer_name)}</div>
-          <div class="muted">${htmlEscape(r.company_name)} · ${htmlEscape(r.source || '-')}</div>
-          <div class="tag-line">${(r.tags || []).map(t => `<span class="mini-tag">${htmlEscape(t)}</span>`).join('')}</div>
-        </td>
-        <td><div>${htmlEscape(r.hot_contact?.name || '-')}</div><div class="customer-link" onclick="showHotNumber('${htmlEscape(r.mobile)}')">${htmlEscape(r.masked_mobile || '-')}</div></td>
-        <td>${htmlEscape(r.owner || '未分配')}</td>
-        <td><span class="mini-tag ${statusClass}">${htmlEscape(r.ownership_label)}</span>${r.pool_name ? `<div class="muted">${htmlEscape(r.pool_name)}</div>` : ''}</td>
-        <td><span class="mini-tag blue">${htmlEscape(r.follow_status_label)}</span></td>
-        <td><div>${htmlEscape(r.latest_follow?.content || '-')}</div><div class="muted">${fmt(r.last_followup_at)}</div></td>
-        <td><div class="muted">${timeLabel}</div><div class="nowrap">${fmt(timeValue)}</div></td>
-        <td class="nowrap">${fmt(r.created_at)}</td>
-        <td><button class="btn btn-outline btn-sm" onclick="openCustomer(${r.id})">查看档案</button></td>
-      </tr>
-    `;
+    const b = r.business, id = Number(r.id);
+    const phone = r.mobile && r.masked_mobile
+      ? '<button type="button" class="list-link" data-contact-id="' + id + '">' + htmlEscape(r.masked_mobile) + '</button>'
+      : '—';
+    const fields = customerColumns.cells({
+      contact: r.hot_contact?.name || r.contact_name, owner: r.owner || '未分配', market: b.market.join('、'),
+      orders: b.orders, last: fmt(r.last_followup_at), company: r.company_name, source: r.source, source_description: r.source_description,
+      grade: r.tags?.[0], type: r.tags?.[1], tags: r.tags?.slice(2).join('、'), ownership: r.ownership_label, pool: r.pool_name,
+      route: b.route, cargo: b.cargo, service: b.service, exceptions: b.exceptions,
+      volume: b.volume == null ? '' : b.volume + ' m³', change: b.change,
+      opportunity: b.opportunity, stage: b.stage, quote: b.quote, credit: b.credit, recent: r.latest_follow?.content,
+      protect: fmt(r.protect_expire_at), closed: fmt(r.closed_at), created: fmt(r.created_at)
+    }, {
+      name: '<button class="list-link" onclick="openCustomer(' + id + ')">' + htmlEscape(r.customer_name || '—') + '</button>',
+      phone, follow: '<span class="mini-tag blue">' + htmlEscape(r.follow_status_label || '—') + '</span>'
+    });
+    return '<tr><td><input type="checkbox" class="row-check" value="' + id + '" onchange="toggleRow(' + id + ', this.checked)"></td>'
+      + fields + '<td><button class="btn btn-outline btn-sm" onclick="openCustomer(' + id + ')">查看档案</button></td></tr>';
   }).join('');
-  el('pageText').textContent = `第 ${page} 页 / 共 ${Math.max(1, Math.ceil(total / Number(el('pageSize').value)))} 页`;
-  el('totalText').textContent = `共 ${total} 条`;
+
 }
 
 function fmt(v) {
@@ -354,8 +382,8 @@ function reloadFirstPage() {
 }
 
 function clearFilters() {
-  ['keywordInput', 'followStatus', 'sourceFilter', 'lastFollowRange'].forEach(id => el(id).value = '');
-  el('keywordField').value = 'customer_name';
+  ['keywordInput','followStatus','sourceFilter','lastFollowRange','market','stage','quote','credit','trend','shipment'].forEach(id => el(id).value = '');
+  el('keywordField').value = 'all';
   reloadFirstPage();
 }
 
@@ -401,7 +429,7 @@ function selectAllResults() {
 }
 
 function selectedIds() {
-  return selectedAll ? records.map(r => r.id) : Array.from(selected);
+  return selectedAll ? matchedIds : Array.from(selected);
 }
 
 function requireSelection() {
@@ -473,7 +501,7 @@ function openCustomer(id) {
 
 function showHotNumber(phone) {
   if (!phone || phone === '-') return showToast('暂无号码');
-  openModal(`<h3>Hot号码</h3><div class="modal-field"><label>完整手机号</label><input value="${phone}" readonly></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">关闭</button></div>`);
+  openModal(`<h3>Hot号码</h3><div class="modal-field"><label>完整手机号</label><input value="${htmlEscape(phone)}" readonly></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">关闭</button></div>`);
 }
 
 function placeholderAction(name) {
@@ -484,6 +512,7 @@ function exportList() {
   showToast('导出任务已创建，请稍后查看下载结果');
 }
 
+document.querySelectorAll('.customer-query select').forEach(select => select.addEventListener('change', reloadFirstPage));
 let searchTimer = null;
 el('keywordInput').addEventListener('input', () => {
   clearTimeout(searchTimer);

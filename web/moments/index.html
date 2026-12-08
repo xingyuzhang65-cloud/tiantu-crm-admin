@@ -163,6 +163,7 @@ tr:hover td { background:#f8fafc; }
 .spark-line .bar { flex:1; background:var(--primary-light); border-radius:2px 2px 0 0; opacity:.8; min-height:3px; }
 
 </style>
+<link rel="stylesheet" href="../static/css/scheme-b.css">
 </head>
 <body>
 <div class="app">
@@ -176,7 +177,7 @@ tr:hover td { background:#f8fafc; }
         <span class="icon">📊</span> 经营仪表盘
       </a>
       <a href="/tiantu-crm-admin/web/leads/" class="">
-        <span class="icon">🎯</span> 线索公海池
+        <span class="icon">🎯</span> 线索管理
       </a>
       <a href="/tiantu-crm-admin/web/customers/" class="">
         <span class="icon">👥</span> 客户管理与商机
@@ -271,10 +272,10 @@ tr:hover td { background:#f8fafc; }
     <div class="feed-header">
       <h2>📱 团队广场</h2>
       <div class="feed-tabs">
-        <button class="feed-tab active" data-filter="ALL" onclick="setFilter('ALL', this)">全部</button>
         <button class="feed-tab" data-filter="DAILY" onclick="setFilter('DAILY', this)">日常工作</button>
         <button class="feed-tab" data-filter="ACTIVITY" onclick="setFilter('ACTIVITY', this)">业务动态</button>
         <button class="feed-tab" data-filter="SYSTEM_KPI" onclick="setFilter('SYSTEM_KPI', this)">业绩战报</button>
+        <button class="feed-tab active" data-filter="ALL" onclick="setFilter('ALL', this)">全部</button>
       </div>
     </div>
 

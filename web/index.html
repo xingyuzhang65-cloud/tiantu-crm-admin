@@ -187,49 +187,54 @@ tr:hover td { background:#f8fafc; }
 @media(max-width:760px) { .operation-banner { grid-template-columns:1fr; } .quick-grid { grid-template-columns:repeat(2,1fr); } }
 
 </style>
+<link rel="stylesheet" href="static/css/scheme-b.css">
 </head>
-<body>
+<body class="crm-shell">
+<header class="crm-topbar">
+  <button type="button" class="crm-nav-toggle" aria-label="打开导航" aria-controls="crm-navigation" aria-expanded="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="crm-brand" href="/tiantu-crm-admin/web/"><span class="crm-wordmark">天图</span>跨境物流 CRM</a>
+</header>
+<div class="crm-scrim" aria-hidden="true"></div>
 <div class="app">
   <aside class="sidebar">
-    <div class="sidebar-header">
-      <h2>🚢 跨境物流CRM</h2>
-      <div class="sub">Powered by ShareAI 智能引擎</div>
-    </div>
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" id="crm-navigation" aria-label="业务导航">
       <a href="/tiantu-crm-admin/web/" class="active">
-        <span class="icon">📊</span> 经营仪表盘
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg> 经营仪表盘
       </a>
       <a href="/tiantu-crm-admin/web/leads/" class="">
-        <span class="icon">🎯</span> 线索公海池
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg> 线索管理
       </a>
       <a href="/tiantu-crm-admin/web/customers/" class="">
-        <span class="icon">👥</span> 客户管理与商机
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15a4 4 0 0 1 3 4v2"/></svg> 客户管理与商机
       </a>
       <a href="/tiantu-crm-admin/web/deals/">
-        <span class="icon">📝</span> 客户开户
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v6 M4 4v16h12v-4 M9 15l1-4 8-8 3 3-8 8z"/></svg> 客户开户
       </a>
       <a href="/tiantu-crm-admin/web/inquiry/" class="">
-        <span class="icon">💰</span> 询价与报价
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v13H3z M3 10h18 M7 15h4"/></svg> 询价与报价
       </a>
       <a href="/tiantu-crm-admin/web/tracking/" class="">
-        <span class="icon">📍</span> 运踪与异常
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z M14.5 10a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0"/></svg> 运踪与异常
+      </a>
+      <a href="/tiantu-crm-admin/web/workorders/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v4a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z M15 8v2m0 2v2m0 2v1"/></svg> 客服工单
       </a>
       <a href="/tiantu-crm-admin/web/risk/" class="">
-        <span class="icon">🛡️</span> 风控授信
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6z M8 12l3 3 5-6"/></svg> 风控授信
       </a>
       <a href="/tiantu-crm-admin/web/analytics/" class="">
-        <span class="icon">📈</span> 经营分析
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v17h18 M7 15l4-5 3 3 6-8"/></svg> 经营分析
       </a>
       <a href="/tiantu-crm-admin/web/moments/" class="">
-        <span class="icon">📱</span> 团队广场
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H9l-5 4v-4H3z M7 9h10 M7 13h7"/></svg> 团队广场
         <span class="sidebar-badge">NEW</span>
       </a>
       <a href="/tiantu-crm-admin/web/ai-assistant/" class="">
-        <span class="icon">🤖</span> AI智能助手
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14v12H5z M12 3v4 M2 11v4m20-4v4 M9 12h.1m5.9 0h.1 M9 16h6"/></svg> AI智能助手
         <span class="sidebar-badge">AI</span>
       </a>
       <a href="/tiantu-crm-admin/web/settings/" class="">
-        <span class="icon">⚙️</span> 我的 / 系统参数
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7m4 0h7 M3 12h12m4 0h2 M3 18h3m4 0h11 M10 4v4m5 2v4M7 16v4"/></svg> 我的 / 系统参数
       </a>
     </nav>
     <div style="position:absolute;bottom:20px;left:20px;right:20px;font-size:11px;color:rgba(255,255,255,.4);">
@@ -263,7 +268,7 @@ tr:hover td { background:#f8fafc; }
     <button class="quick-entry" onclick="openAdminTab('customers')"><span class="quick-icon">品</span><strong>品名管理</strong><small>客户货品档案</small></button>
     <button class="quick-entry" onclick="openAdminTab('tracking')"><span class="quick-icon">仓</span><strong>预留仓位</strong><small>运力与节点跟踪</small></button>
     <button class="quick-entry" onclick="showToast('打卡状态已记录')"><span class="quick-icon">✓</span><strong>团队打卡</strong><small>当日拜访签到</small></button>
-    <button class="quick-entry" onclick="openAdminTab('tracking')"><span class="quick-icon">单</span><strong>客服工单</strong><small>异常协同处理</small></button>
+    <button class="quick-entry" onclick="openAdminTab('workorders')"><span class="quick-icon">单</span><strong>客服工单</strong><small>工单处理与回复</small></button>
     <button class="quick-entry" onclick="openAdminTab('settings')"><span class="quick-icon">待</span><strong>规则与待办</strong><small>回收规则配置</small></button>
   </div>
 </section>
@@ -483,13 +488,14 @@ new Chart(document.getElementById('trendChart'), {
   var main = document.querySelector('.main');
   var sidebar = document.querySelector('.sidebar-nav');
   if (!main || !sidebar) return;
+  var routes = ['leads', 'customers', 'deals', 'moments', 'inquiry', 'tracking', 'workorders', 'settings'];
   var dashboardNodes = Array.from(main.children);
   var navLinks = Array.from(sidebar.querySelectorAll('a'));
   var frame = document.createElement('iframe');
   frame.className = 'crm-subtab-frame';
   frame.title = 'CRM模块内容';
   frame.setAttribute('aria-hidden', 'true');
-  frame.style.cssText = 'display:none;width:100%;min-height:720px;border:0;background:transparent';
+  frame.style.cssText = 'display:none;width:100%;border:0;background:transparent';
   main.appendChild(frame);
   frame.addEventListener('load', function () {
     try {
@@ -497,16 +503,32 @@ new Chart(document.getElementById('trendChart'), {
       var style = doc.createElement('style');
       style.textContent = '.sidebar{display:none!important}.main{margin-left:0!important;padding:0!important}.app{min-height:auto!important}body{background:transparent!important}';
       doc.head.appendChild(style);
-      var accountOpeningPage = /\/web\/deals\/?$/.test(doc.location.pathname);
-      frame.style.minHeight = accountOpeningPage ? '0' : '720px';
-      frame.style.height = accountOpeningPage ? 'calc(100dvh - 48px)' : Math.max(720, doc.body.scrollHeight + 24) + 'px';
     } catch (_) {}
   });
+  var menuButton = document.querySelector('.crm-nav-toggle');
+  var narrow = window.matchMedia('(max-width: 760px)');
+  function setMenu(open) {
+    document.body.toggleAttribute('data-nav-open', open);
+    menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.setAttribute('aria-label', open ? '收起导航' : '打开导航');
+    main.inert = narrow.matches && open;
+  }
+  menuButton.addEventListener('click', function () { setMenu(!document.body.hasAttribute('data-nav-open')); });
+  document.querySelector('.crm-scrim').addEventListener('click', function () { setMenu(false); menuButton.focus(); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && document.body.hasAttribute('data-nav-open')) { setMenu(false); menuButton.focus(); }
+  });
+  narrow.addEventListener('change', function () { setMenu(false); });
   function activate(route, shouldPush) {
+    if (document.body.hasAttribute('data-nav-open')) menuButton.focus();
+    setMenu(false);
+    window.scrollTo(0, 0);
     navLinks.forEach(function (item) {
       var href = item.getAttribute('href') || '';
       var active = route === 'dashboard' ? /\/web\/?$/.test(href) : new RegExp('/web/' + route + '/?$').test(href);
       item.classList.toggle('active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
     });
     if (route === 'dashboard') {
       dashboardNodes.forEach(function (node) { node.style.display = ''; });
@@ -525,16 +547,17 @@ new Chart(document.getElementById('trendChart'), {
   navLinks.forEach(function (link) {
     link.addEventListener('click', function (event) {
       var href = link.getAttribute('href') || '';
-      var match = href.match(/\/web\/(leads|customers|deals|moments|inquiry|tracking|settings)\/?$/);
+      var match = href.match(/\/web\/([^/]+)\/?$/);
+      var route = match && routes.includes(match[1]) ? match[1] : null;
       var isDashboard = /\/web\/?$/.test(href);
-      if (match || isDashboard) {
+      if (route || isDashboard) {
         event.preventDefault();
-        activate(match ? match[1] : 'dashboard', true);
+        activate(route || 'dashboard', true);
       }
     });
   });
   var initial = new URLSearchParams(location.search).get('tab');
-  activate(['leads', 'customers', 'deals', 'moments', 'inquiry', 'tracking', 'settings'].includes(initial) ? initial : 'dashboard', false);
+  activate(routes.includes(initial) ? initial : 'dashboard', false);
 })();
 </script>
 

@@ -10,6 +10,7 @@
 <script src="/tiantu-crm-admin/web/static/customer-archive-data.js"></script>
 <script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
 <script src="/tiantu-crm-admin/web/static/customer-archive.js"></script>
+<link rel="stylesheet" href="../../static/css/scheme-b.css">
 </head>
 <body>
 <div class="app">
@@ -23,7 +24,7 @@
         <span class="icon">📊</span> 经营仪表盘
       </a>
       <a href="/leads" class="">
-        <span class="icon">🎯</span> 线索公海池
+        <span class="icon">🎯</span> 线索管理
       </a>
       <a href="/customers" class="active">
         <span class="icon">👥</span> 客户管理与商机
@@ -343,9 +344,11 @@ function openLeadDetail(leadId) {
     html += '<div><span style="color:var(--text-secondary);">目标市场</span><br>' + (l.target_market || '-') + '</div>';
     html += '<div><span style="color:var(--text-secondary);">归属</span><br>' + (l.owner || '无') + '</div>';
     html += '<div><span style="color:var(--text-secondary);">来源</span><br>' + (l.source || '-') + '</div>';
+    html += '<div><span style="color:var(--text-secondary);">来源说明</span><br><span id="traceSourceDescription"></span></div>';
     html += '</div>';
     html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">关闭</button></div>';
     openModal(html);
+    document.getElementById('traceSourceDescription').textContent = l.source_description || '—';
   });
 }
 

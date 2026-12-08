@@ -197,6 +197,7 @@ window.__TIANTU_CRM_REFERENCE__ = {
   "customers": [
     {
       "id": 1,
+      "source_lead_id": 1,
       "customer_name": "深圳思科达电子有限公司",
       "company_name": "深圳思科达电子有限公司",
       "legal_person": "-",
@@ -239,6 +240,7 @@ window.__TIANTU_CRM_REFERENCE__ = {
     },
     {
       "id": 2,
+      "source_lead_id": 3,
       "customer_name": "义乌欧凯进出口有限公司",
       "company_name": "义乌欧凯进出口有限公司",
       "legal_person": "-",
@@ -281,6 +283,7 @@ window.__TIANTU_CRM_REFERENCE__ = {
     },
     {
       "id": 3,
+      "source_lead_id": 6,
       "customer_name": "宁波远洋国际贸易有限公司",
       "company_name": "宁波远洋国际贸易有限公司",
       "legal_person": "-",
@@ -323,6 +326,7 @@ window.__TIANTU_CRM_REFERENCE__ = {
     },
     {
       "id": 5,
+      "source_lead_id": 2,
       "customer_name": "广州恒通服装贸易有限公司",
       "company_name": "广州恒通服装贸易有限公司",
       "legal_person": "-",
@@ -443,6 +447,7 @@ window.__TIANTU_CRM_REFERENCE__ = {
     },
     {
       "id": 6,
+      "source_lead_id": 4,
       "customer_name": "杭州锐思科技有限公司",
       "company_name": "杭州锐思科技有限公司",
       "legal_person": "-",
@@ -521,6 +526,7 @@ window.__TIANTU_CRM_REFERENCE__ = {
     },
     {
       "id": 7,
+      "source_lead_id": 5,
       "customer_name": "东莞联达塑胶制品有限公司",
       "company_name": "东莞联达塑胶制品有限公司",
       "legal_person": "-",

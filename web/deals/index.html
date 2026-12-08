@@ -10,6 +10,7 @@
   <script src="../static/customer-archive-data.js" defer></script>
   <script src="../static/admin-pages.js" defer></script>
   <script src="../static/account-opening.js" defer></script>
+<link rel="stylesheet" href="../static/css/scheme-b.css">
 </head>
 <body>
   <div class="app">
@@ -17,7 +18,7 @@
       <div class="sidebar-header"><h2>🚢 跨境物流CRM</h2><div class="sub">Powered by ShareAI 智能引擎</div></div>
       <nav class="sidebar-nav" aria-label="CRM导航">
         <a href="../"><span class="icon">📊</span> 经营仪表盘</a>
-        <a href="../?tab=leads"><span class="icon">🎯</span> 线索公海池</a>
+        <a href="../?tab=leads"><span class="icon">🎯</span> 线索管理</a>
         <a href="../?tab=customers"><span class="icon">👥</span> 客户管理与商机</a>
         <a href="./" class="active" aria-current="page"><span class="icon">📝</span> 客户开户</a>
         <a href="../?tab=inquiry"><span class="icon">💰</span> 询价与报价</a>
@@ -36,14 +37,15 @@
       <section class="deals-panel" aria-label="开户申请列表">
         <div class="deals-tabs" id="openingTabs" aria-label="开户状态筛选"></div>
         <div class="deals-filters">
-          <label class="deals-filter"><span>搜索</span><input type="search" id="openingSearch" placeholder="客户、申请单号或客户编码"></label>
+          <label class="deals-filter"><span>搜索</span><input type="search" id="openingSearch" placeholder="客户、单号、编码、销售、跟单或经营单位"></label>
           <label class="deals-filter"><span>开户系统</span><select id="openingSystem"><option value="">全部系统</option><option value="ansu">安速</option><option value="tiantu">天图</option></select></label>
+          <label class="deals-filter">合同状态<select id="openingContract"><option value="">全部</option><option>已签订</option><option>未签订</option></select></label>
           <button type="button" class="btn btn-outline btn-sm" id="openingReset">重置</button>
         </div>
         <div class="table-wrap">
           <table class="deals-table">
-            <thead><tr><th>客户 / 开户主体</th><th>开户申请单号</th><th>开户系统</th><th>开户状态</th><th>跟单</th><th>最近更新</th><th>操作</th></tr></thead>
-            <tbody id="openingRows"><tr><td colspan="7" class="deals-empty">正在加载开户申请…</td></tr></tbody>
+            <thead><tr><th>客户 / 开户主体</th><th>开户申请单号</th><th>开户系统</th><th>开户状态</th><th>销售 / 跟单</th><th>经营单位</th><th>结算方式 / 账期</th><th>合同状态</th><th>最近更新</th><th>操作</th></tr></thead>
+            <tbody id="openingRows"><tr><td colspan="10" class="deals-empty">正在加载开户申请…</td></tr></tbody>
           </table>
         </div>
         <footer class="deals-table-footer"><span id="openingCount" aria-live="polite"></span><div><button type="button" class="btn btn-outline btn-sm" id="openingPrev">上一页</button><span id="openingPage"></span><button type="button" class="btn btn-outline btn-sm" id="openingNext">下一页</button></div></footer>

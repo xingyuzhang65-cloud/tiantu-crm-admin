@@ -8,6 +8,7 @@
   <script src="/tiantu-crm-admin/web/static/crm-reference-data.js"></script>
   <script src="/tiantu-crm-admin/web/static/customer-archive-data.js"></script>
   <script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
+<link rel="stylesheet" href="../static/css/scheme-b.css">
 </head>
 <body>
 <div class="app">
@@ -21,7 +22,7 @@
         <span class="icon">📊</span> 经营仪表盘
       </a>
       <a href="/leads" class="">
-        <span class="icon">🎯</span> 线索公海池
+        <span class="icon">🎯</span> 线索管理
       </a>
       <a href="/customers" class="active">
         <span class="icon">👥</span> 客户管理与商机
@@ -126,8 +127,6 @@
 
 <!-- PRD V2: 顶部4阶段+预警Tab导航 -->
 <div class="status-tabs" id="statusTabs">
-  <button class="active" data-stage="all" onclick="setStageFilter('all', this)">全部</button>
-  
   <button data-stage="developing" onclick="setStageFilter('developing', this)">开发中</button>
   
   <button data-stage="quoted" onclick="setStageFilter('quoted', this)">已报价</button>
@@ -140,6 +139,7 @@
     ⚠️ 预警中
     
   </button>
+  <button class="active" data-stage="all" onclick="setStageFilter('all', this)">全部</button>
 </div>
 
 <!-- 客户卡片列表 -->
