@@ -194,7 +194,7 @@
       trend: !profile ? '' : !previous && current ? '新增出货' : current > previous ? '上升' : current < previous ? '下降' : '持平',
       market: profile?.markets || [], route: profile?.route || item.usual_routes || '',
       cargo: profile?.cargo || item.main_category || '', service: profile?.service || '',
-      opportunity: profile?.opportunity?.[0] || '', stage: profile?.opportunity?.[1] || '',
+      opportunity: archiveData?.opportunityFor(item.id)?.[0] || '', stage: archiveData?.opportunityFor(item.id)?.[1] || '',
       quote: profile?.quote?.[2] || '', orders: counts ? counts.reduce((a,b) => a+b,0) : null,
       exceptions: counts?.[3] ?? null,
       credit: !profile ? '' : !credit ? '暂无授信记录' : credit[2] ? '存在逾期' : credit[0] ? '无逾期' : '额度为零'

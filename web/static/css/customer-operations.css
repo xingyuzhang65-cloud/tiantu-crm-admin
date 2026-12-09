@@ -1,0 +1,26 @@
+.operations { padding:20px; min-width:0; color:var(--text); }
+.ops-title,.ops-section-head,.ops-tools,.ops-tabs,#editor footer { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.ops-title,.ops-section-head { justify-content:space-between; }
+.ops-title h1 { font-size:24px; } .ops-title span,.ops-caption { color:var(--text-secondary); font-size:12px; }
+.ops-tabs { gap:4px; margin:16px 0; border-bottom:1px solid #d6e2f1; }
+.ops-tabs button { padding:9px 12px; border:0; border-bottom:2px solid transparent; background:none; cursor:pointer; color:#52606d; }
+.ops-tabs button[aria-pressed=true] { color:var(--brand-deep); border-color:var(--brand); font-weight:700; }
+.ops-tools,.ops-section,.ops-metric { background:#fff; border:1px solid var(--border); border-radius:12px; }
+.ops-tools,.ops-section { padding:14px 16px; margin:12px 0; }
+.ops-tools { align-items:end; }
+.ops-tools label,#controls label { display:grid; gap:4px; font-size:13px; color:var(--text-secondary); }
+.ops-tools [hidden] { display:none; }
+.operations :is(input,select,textarea) { max-width:100%; min-width:0; background:#fff; border:1px solid #d9dee4; border-radius:7px; padding:7px 10px; font:inherit; color:var(--text); }
+.ops-tools select { min-width:140px; max-width:240px; }
+.ops-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+.ops-metric { padding:12px 16px; color:var(--text-secondary); font-size:13px; }
+.ops-metric strong { display:block; color:var(--primary); font-size:22px; font-variant-numeric:tabular-nums; }
+.ops-section-head { margin-bottom:12px; }.ops-section h2 { font-size:16px; }
+.ops-section td,.ops-section th { white-space:nowrap; }.ops-section td .ops-text { white-space:normal; min-width:130px; max-width:290px; overflow-wrap:anywhere; }
+.ops-empty { padding:22px 8px; color:var(--text-secondary); text-align:center; }
+.ops-track { display:inline-block; width:80px; height:6px; vertical-align:middle; border-radius:4px; background:var(--brand-pale); margin-right:8px; }
+.ops-track i { display:block; height:100%; background:var(--brand); border-radius:4px; }
+#editor { width:min(500px,94vw); max-height:90dvh; border:1px solid var(--border); border-radius:12px; margin:auto; padding:20px; }
+#editor::backdrop {background:#13253e66;} #editor h2 {font-size:18px;} #controls {display:grid; gap:10px;margin:12px 0;} #editor footer {justify-content:flex-end;} #formError {color:var(--danger);}
+#message:not(:empty) { margin:10px 0;color:var(--brand-deep); }
+@media(max-width:640px){.operations{padding:8px}.ops-tabs {gap:0}.ops-tabs button{padding:7px 8px}.ops-tools label {max-width:100%}}

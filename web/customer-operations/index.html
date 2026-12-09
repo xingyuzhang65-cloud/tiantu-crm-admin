@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客户运营 · 天图 CRM</title>
+<link rel="stylesheet" href="../static/css/style.css"><link rel="stylesheet" href="../static/css/scheme-b.css"><link rel="stylesheet" href="../static/css/customer-operations.css">
+<script src="../static/crm-reference-data.js"></script><script src="../static/customer-archive-data.js"></script><script src="../static/customer-archive.js"></script><script src="../static/admin-pages.js"></script><script src="../static/workorder-store.js"></script><script defer src="../static/customer-operations.js"></script></head>
+<body><main class="operations"><header class="ops-title"><h1>客户运营</h1><span>本地演示数据</span></header>
+<nav id="views" class="ops-tabs" aria-label="客户运营视图"></nav>
+<div class="ops-tools"><label>客户<select id="client"><option value="">全部客户</option></select></label><label>区域<select id="region"><option value="">全部区域</option></select></label><label id="periodLabel" hidden>统计月份<select id="period"><option value="1">2026 年 11 月</option><option value="0">2026 年 10 月</option></select></label><button type="button" id="reset" class="btn btn-outline">清空筛选</button></div>
+<div id="message" role="status"></div><section id="content" aria-live="polite"></section>
+<dialog id="editor" aria-labelledby="dialogTitle"><form id="editForm"><h2 id="dialogTitle"></h2><div id="controls"></div><p id="formError" role="alert"></p><footer><button type="button" id="cancel" class="btn btn-outline">取消</button><button class="btn btn-primary">保存</button></footer></form></dialog>
+<noscript>请启用 JavaScript 查看客户运营数据。</noscript></main></body></html>

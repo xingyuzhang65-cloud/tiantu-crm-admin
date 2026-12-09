@@ -432,5 +432,12 @@
   });
   setOptions(staffSelect, staff);
   setOptions(get('ticketCategory'), Object.keys(categories), '请选择');
-  refreshTickets();
+  const requestedTicket = new URLSearchParams(location.search).get('ticket');
+  if (requestedTicket) selectedFilter = queueFilters.staff.length - 1;
+  refreshTickets().then(() => {
+    if (!requestedTicket) return;
+    const ticket = tickets.find(t => t.id === requestedTicket);
+    if (ticket) openTicket(ticket);
+    else setStatus('未找到指定工单。',true);
+  });
 })();

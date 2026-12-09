@@ -181,5 +181,26 @@
   const ownerDisplayNames = new Map([['张晓明', '天朗'], ['李强', '天茵'], ['王芳', '天然']]);
   const ownerName = owner => ownerDisplayNames.get(owner) || owner || '未分配';
 
-  window.__TIANTU_CUSTOMER_ARCHIVES__ = { snapshot, customers, profiles, ownerName };
+  const opportunityKey = id => 'tiantu_crm_primary_opportunity_' + id;
+  function storedOpportunity(id) {
+    return JSON.parse(localStorage.getItem(opportunityKey(id)) || 'null');
+  }
+  function opportunityFor(id) {
+    return storedOpportunity(id)?.value || profiles[id]?.opportunity || null;
+  }
+  function opportunityHistory(id) {
+    return storedOpportunity(id)?.history || [];
+  }
+  function saveOpportunity(id, value) {
+    const history = opportunityHistory(id);
+    history.push({at:new Date().toLocaleString('sv-SE'),stage:value[1],action:value[5]});
+    localStorage.setItem(opportunityKey(id), JSON.stringify({value,history}));
+    if (profiles[id]) profiles[id].opportunity = value;
+  }
+  for (const [id,profile] of Object.entries(profiles)) {
+    const saved = storedOpportunity(id);
+    if (saved) profile.opportunity = saved.value;
+  }
+
+  window.__TIANTU_CUSTOMER_ARCHIVES__ = { snapshot, customers, profiles, ownerName, opportunityFor, opportunityHistory, saveOpportunity };
 })();

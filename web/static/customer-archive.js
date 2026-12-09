@@ -68,8 +68,8 @@
     if (!profile.opportunity) return section('archive-opportunity', '商机', empty('暂无进行中的商机'));
     const [name, stage, amount, probability, close, action] = profile.opportunity;
     return section('archive-opportunity', '商机', `<div class="archive-title-row"><h3>${escape(name)}</h3>${badge(stage)}</div>
-      ${fields([['预计金额', currency(amount)], ['预计赢率', probability + '%'], ['加权金额', currency(amount * probability / 100)], ['预计成交', '2026-' + close], ['负责人', ownerName(customer.owner)]])}
-      <p class="archive-next"><strong>下一步</strong> ${escape(action)}</p>`, '进行中 1 项');
+      ${fields([['预计金额', currency(amount)], ['预计赢率', probability + '%'], ['加权金额', currency(amount * probability / 100)], ['预计成交', close.length === 5 ? '2026-' + close : close], ['负责人', ownerName(customer.owner)]])}
+      <p class="archive-next"><strong>下一步</strong> ${escape(action)}</p>`, ['已赢单','已失单'].includes(stage) ? '已结束 1 项' : '进行中 1 项');
   }
 
   function creditCard(profile) {
@@ -181,7 +181,7 @@
     const openingLink = '<a class="btn archive-opening-button" target="_top" href="/tiantu-crm-admin/web/deals/?' + escape(openingQuery) + '">发起开户</a>';
     const editButton = save ? '<button type="button" class="btn archive-edit-button" id="archive-edit-button">编辑档案</button>' : '';
     root.classList.add('customer-archive');
-    root.innerHTML = `<div class="archive-intro"><div><h2>客户档案</h2>${profile ? `<span>演示数据 · 截至 ${snapshot}</span>` : ''}</div><div class="archive-intro-actions">${profile ? '<nav aria-label="客户档案导航"><a href="#archive-profile">基本资料</a><a href="#archive-volume">业务指标</a><a href="#archive-opportunity">商机与授信</a><a href="#archive-quotes">报价与运单</a></nav>' : ''}${openingLink}${editButton}</div></div>
+    root.innerHTML = `<div class="archive-intro"><div><h2>客户档案</h2>${profile ? `<span>演示数据 · 截至 ${snapshot}</span>` : ''}</div><div class="archive-intro-actions">${profile ? '<nav aria-label="客户档案导航"><a href="#archive-profile">基本资料</a><a href="#archive-volume">业务指标</a><a href="#archive-opportunity">商机与授信</a><a href="#archive-quotes">报价与运单</a></nav>' : ''}<a class="btn btn-outline btn-sm" target="_top" href="/tiantu-crm-admin/web/?tab=customer-operations&amp;customer=${customer.id}">客户运营</a>${openingLink}${editButton}</div></div>
       ${profile ? notices(profile) : ''}
       ${section('archive-profile', '企业资料与运输偏好', fields([
         ['客户编号', customer.id], ['客户类型', (customer.tags || [])[1]], ['客户归属', ownerName(customer.owner)],
@@ -189,7 +189,7 @@
       ]))}
       ${profile ? `<div class="archive-columns">${volumeCard(profile)}${orderCard(profile, shipments)}</div>
       <div class="archive-columns">${opportunityCard(customer, profile)}${creditCard(profile)}</div>
-      ${quotationCard(customer, profile)}${shipmentCard(profile, shipments)}` : ''}`;
+      ${quotationCard(customer, profile)}${shipmentCard(profile, shipments)}` : (window.__TIANTU_CUSTOMER_ARCHIVES__.opportunityFor(customer.id) ? opportunityCard(customer, {opportunity:window.__TIANTU_CUSTOMER_ARCHIVES__.opportunityFor(customer.id)}) : '')}`;
 
     if (save) root.querySelector('#archive-edit-button').addEventListener('click', () => editArchive(values, save));
 
@@ -210,5 +210,6 @@
     showShipments();
   }
 
+  window.crmArchiveShipments = shipmentRows;
   window.renderCustomerArchive = render;
 })();
