@@ -86,7 +86,6 @@
     { id: 3004, tracking_number: 'HTF202608006FR', customer_name: '广州恒通服装贸易有限公司', route_detail: '广州 - 空运 - 巴黎', origin: '广州机场', destination: '巴黎戴高乐机场', cargo_desc: '服装', weight_kg: 860, volume_cbm: 5.1, status: 'air_transit', status_label: '空运在途', progress: 70, etd: '2026-08-15', eta: '2026-08-18', latest_event: '航班因天气延误 9 小时', subscribed: false, exception_type: '航班延误', exception_level: 'warning', created_at: '2026-08-14 15:00', events: [{ event_type:'exception', location:'迪拜机场', description:'受天气影响，中转航班预计延误 9 小时', time:'2026-08-17 06:20' },{ event_type:'departure', location:'广州机场', description:'航班已起飞', time:'2026-08-15 23:30' },{ event_type:'warehouse', location:'广州机场仓', description:'安检完成', time:'2026-08-15 17:45' }] },
     { id: 3005, tracking_number: 'ADE202608004DE', customer_name: 'AmazonSeller-DE GmbH', route_detail: '汉堡港 - 卡车 - FRA3', origin: '汉堡港', destination: 'Amazon FRA3', cargo_desc: 'FBA 商品', weight_kg: 3850, volume_cbm: 20.2, status: 'last_mile', status_label: '尾程派送中', progress: 92, etd: '2026-08-01', eta: '2026-08-18', latest_event: '卡车已提柜，预约 8 月 18 日送仓', subscribed: false, exception_type: '预约延后', exception_level: 'warning', created_at: '2026-07-31 10:10', events: [{ event_type:'delivery', location:'汉堡', description:'卡车提柜，等待 Amazon 预约时段', time:'2026-08-17 07:50' },{ event_type:'exception', location:'Amazon FRA3', description:'原预约取消，已改约至 8 月 18 日', time:'2026-08-16 15:30' },{ event_type:'customs', location:'汉堡港', description:'清关完成', time:'2026-08-15 11:20' }] },
   ];
-  const seedConfig = { reclaim_no_follow_days: '7', reclaim_no_convert_days: '30', claim_daily_limit: '5', claim_private_limit: '50' };
 
   const clone = value => JSON.parse(JSON.stringify(value));
   function read(key, seed) {
@@ -139,15 +138,8 @@
       const changed = mutableCustomerKeys.some(key => JSON.stringify(previous[key]) !== JSON.stringify(oldSeed[key]));
       return changed ? { ...base, ...Object.fromEntries(mutableCustomerKeys.map(key => [key, previous[key]])) } : base;
     }).concat(previousCustomers.filter(item => !baseCustomers.some(base => Number(base.id) === Number(item.id))));
-    const referenceFollowUps = {};
-    Object.entries(referenceData.lead_details || {}).forEach(function ([id, detail]) { referenceFollowUps[id] = clone(detail.follow_ups || []); });
-    Object.entries(referenceFollowUps).forEach(function ([id, items]) {
-      const localAdditions = (leadFollowUps[id] || []).filter(item => Number(item.id) > 1000000000);
-      leadFollowUps[id] = items.concat(localAdditions.filter(local => !items.some(item => item.id === local.id)));
-    });
     write('tiantu_admin_leads', leads);
     write('tiantu_admin_customers', customers);
-    write('tiantu_admin_lead_followups', leadFollowUps);
     localStorage.setItem('tiantu_admin_schema', '4');
   }
 
@@ -162,10 +154,30 @@
   let inquiries = read('tiantu_admin_inquiries', seedInquiries);
   let quotations = read('tiantu_admin_quotations', seedQuotations);
   let orders = read('tiantu_admin_orders', seedOrders);
-  let systemConfig = read('tiantu_admin_config', seedConfig);
+  // Older shells stored only an automatic summary. Restore the seed timeline once,
+  // retaining every locally added follow-up and any edits to original records.
+  let historyChanged = false;
   leads.forEach(function (lead) {
-    if (!leadFollowUps[lead.id]) {
-      leadFollowUps[lead.id] = lead.latest_follow ? [{
+    const history = leadFollowUps[lead.id];
+    const detail = referenceData.lead_details?.[lead.id];
+    if (detail?.follow_ups?.length && detail.lead.company_name === lead.company_name) {
+      const stored = new Map((history || []).map(item => [item.id, item]));
+      const baseline = detail.follow_ups.map(item => stored.get(item.id) || item);
+      const baselineIds = new Set(baseline.map(item => item.id));
+      const seed = seedLeads.find(item => item.id === lead.id);
+      const local = (history || []).filter(item => {
+        const placeholder = item.id === lead.id * 100 && ['新建线索', '跟进'].includes(item.status)
+          && item.content === seed?.latest_follow?.content;
+        return !placeholder && !baselineIds.has(item.id);
+      });
+      const merged = local.concat(baseline);
+      if (!history || history.length !== merged.length || merged.some((item, index) => item !== history[index])) {
+        leadFollowUps[lead.id] = merged;
+        historyChanged = true;
+      }
+    } else if (!history && lead.latest_follow) {
+      historyChanged = true;
+      leadFollowUps[lead.id] = [{
         id: lead.id * 100,
         status: lead.lead_status === 0 ? '新建线索' : '跟进',
         content: lead.latest_follow.content,
@@ -173,12 +185,11 @@
         created_at: lead.last_followed || '2026-08-13T14:07',
         next_follow_at: lead.next_follow_at || null,
         image_urls: '',
-      }] : [];
+      }];
     }
   });
-  write('tiantu_admin_lead_followups', leadFollowUps);
+  if (historyChanged) write('tiantu_admin_lead_followups', leadFollowUps);
 
-  function saveLeads() { write('tiantu_admin_leads', leads); }
   function saveCustomers() { write('tiantu_admin_customers', customers); }
   function stageOf(customer) {
     const map = { new: 'developing', contacted: 'developing', nurturing: 'quoted', quoted: 'quoted', negotiating: 'quoted', trial: 'cooperating', active: 'cooperating', receding: 'cooperating', disqualified: 'churned', churned: 'churned' };
@@ -192,8 +203,8 @@
     return {
       volume: current ?? null, change: change == null ? (current ? '本期新增出货' : profile ? '两期暂无出货' : '') : (change > 0 ? '+' : '') + change + '%',
       trend: !profile ? '' : !previous && current ? '新增出货' : current > previous ? '上升' : current < previous ? '下降' : '持平',
-      market: profile?.markets || [], route: profile?.route || item.usual_routes || '',
-      cargo: profile?.cargo || item.main_category || '', service: profile?.service || '',
+      market: item.archive_details?.markets?.split('、').filter(Boolean) || profile?.markets || [], route: profile?.route || item.usual_routes || '',
+      cargo: profile?.cargo || item.main_category || '', service: item.archive_details?.service || profile?.service || '',
       opportunity: archiveData?.opportunityFor(item.id)?.[0] || '', stage: archiveData?.opportunityFor(item.id)?.[1] || '',
       quote: profile?.quote?.[2] || '', orders: counts ? counts.reduce((a,b) => a+b,0) : null,
       exceptions: counts?.[3] ?? null,
@@ -207,39 +218,6 @@
       expiring: customers.filter(c => c.ownership_status === 'EXPIRING_PROTECTION').length,
       closed: customers.filter(c => c.ownership_status === 'CLOSED_CUSTOMER' || c.follow_status === 'CLOSED').length,
       all: customers.length,
-    };
-  }
-  function linkedLeadId(customer) {
-    return customer.source_lead_id ?? referenceData.customers?.find(item => item.id === customer.id)?.source_lead_id;
-  }
-
-  function leadForView(lead) {
-    const customer = customers.find(item => linkedLeadId(item) === lead.id);
-    const detail = referenceData.lead_details?.[lead.id]?.lead || {};
-    return { ...detail, ...lead, source_description: customer?.source_description ?? lead.source_description ?? '' };
-  }
-
-  function customerFromLead(lead, opportunity) {
-    return {
-      id: Math.max(0, ...customers.map(c => Number(c.id) || 0)) + 1,
-      customer_name: lead.company_name,
-      company_name: lead.company_name,
-      contact_name: lead.contact_name || '-',
-      mobile: lead.contact_mobile || '',
-      masked_mobile: maskMobile(lead.contact_mobile),
-      hot_contact: { name: lead.contact_name || '-', mobile: maskMobile(lead.contact_mobile) },
-      source: lead.source || '线索转化', source_lead_id: lead.id, source_description: lead.source_description || '',
-      tags: ['C', '新转化'],
-      follow_status: opportunity ? 'INTERESTED' : 'INITIAL_VISIT',
-      follow_status_label: opportunity ? '有意向' : '初访',
-      ownership_status: 'MY_CUSTOMER', ownership_label: '我的客户',
-      owner: lead.owner || '张晓明', owner_id: lead.owner_id || 1,
-      latest_follow: { content: opportunity ? '由线索转为商机' : '由线索转为客户', created_by: '张晓明' },
-      last_followup_at: nowText(), protect_expire_at: '2026-09-30 18:00', created_at: nowText(),
-      credit: { balance_due: 0, days_aged: 0 }, latest_order: null,
-      lifecycle_status: opportunity ? 'nurturing' : 'contacted', avg_monthly_volume: 0,
-      avg_monthly_revenue: 0, volume_mom: 0, monthly_order_count: 0, health_score: 80,
-      main_category: lead.product_interest || '-', shipping_frequency: '待确认', usual_routes: lead.target_market || '-',
     };
   }
   function fileToDataUrl(file) {
@@ -258,82 +236,14 @@
     const method = (init.method || 'GET').toUpperCase();
     const body = parseBody(init);
 
-    if (path === '/api/leads/list') return jsonResponse({ ok: true, leads: leads.map(leadForView), total: leads.length });
-    if (/^\/api\/leads\/\d+$/.test(path) && method === 'GET') {
-      const id = Number(path.split('/').pop());
-      const lead = leads.find(item => item.id === id);
-      if (!lead) return jsonResponse({ ok: false, msg: '线索不存在' }, 404);
-      const detailLead = referenceData.lead_details?.[id]?.lead || {};
-      return jsonResponse({ ok: true, lead: { ...leadForView(lead), reclaim_countdown_hours: lead.lead_status === 1 ? (lead.reclaim_countdown_hours ?? detailLead.reclaim_countdown_hours ?? 168) : null }, follow_ups: leadFollowUps[id] || [] });
+    if (path.startsWith('/api/leads/') || path === '/api/config' || path === '/api/reminders/list') {
+      const ready = window.crmLeadStore ? Promise.resolve() : import(prefix + '/static/lead-store.js');
+      return ready.then(() => window.crmLeadStore.handle(path, method, body))
+        .then(({ data, status }) => jsonResponse(data, status))
+        .catch(() => jsonResponse({ ok: false, msg: '线索模块加载失败，请刷新重试' }, 500));
     }
-    if (/^\/api\/leads\/\d+\/source-description$/.test(path) && method === 'POST') {
-      const id = Number(path.split('/')[3]);
-      leads = read('tiantu_admin_leads', leads);
+    if (path.startsWith('/api/crm/customers') || path.startsWith('/api/customer/') || path.startsWith('/api/customers/')) {
       customers = read('tiantu_admin_customers', customers);
-      const lead = leads.find(item => item.id === id);
-      if (lead?.lead_status !== 1) return jsonResponse({ ok: false, msg: '仅私海跟进中的线索可编辑来源说明' }, 403);
-      const customer = customers.find(item => linkedLeadId(item) === id);
-      const description = String(body.source_description ?? '').trim();
-      const records = customer ? customers : leads;
-      const next = records.map(item => item === (customer || lead) ? { ...item, source_description: description } : item);
-      try {
-        write(customer ? 'tiantu_admin_customers' : 'tiantu_admin_leads', next);
-      } catch (_) {
-        return jsonResponse({ ok: false, msg: '来源说明未保存，请重试' }, 500);
-      }
-      if (customer) customers = next; else leads = next;
-      return jsonResponse({ ok: true });
-    }
-    if (path === '/api/leads/create' && method === 'POST') {
-      const duplicate = leads.find(item => item.contact_mobile === body.contact_mobile || item.company_name === body.company_name);
-      if (duplicate) return jsonResponse({ ok: false, duplicate: true, in_pool: duplicate.lead_status === 0 ? 'public' : 'private', existing_lead_id: duplicate.id, msg: '检测到相同公司或手机号的线索' });
-      const item = { ...body, id: Date.now(), lead_status: 0, lead_status_label: '公海待认领', owner: null, owner_id: null, follow_count: 0, created_at: nowText(), latest_follow: { content: '新建线索，等待认领。', created_by: '张晓明' } };
-      leads = [item, ...leads];
-      leadFollowUps[item.id] = [];
-      saveLeads(); write('tiantu_admin_lead_followups', leadFollowUps);
-      return jsonResponse({ ok: true, msg: '线索创建成功', lead: item });
-    }
-    if (/^\/api\/leads\/\d+\/claim$/.test(path) && method === 'POST') {
-      const id = Number(path.split('/')[3]);
-      leads = leads.map(item => item.id === id ? { ...item, lead_status: 1, lead_status_label: '私海跟进中', owner: body.user_name || '张晓明', owner_id: body.user_id || 1 } : item);
-      saveLeads();
-      return jsonResponse({ ok: true, msg: '领取成功' });
-    }
-    if (path === '/api/leads/batch-to-pool' && method === 'POST') {
-      let ids = Array.isArray(body.ids) ? body.ids : [];
-      if (!ids.length) ids = Array.from(document.querySelectorAll('.lead-checkbox:checked')).map(node => Number(node.value));
-      leads = leads.map(item => ids.includes(item.id) && item.lead_status !== 2 ? { ...item, lead_status: 0, lead_status_label: '公海待认领', owner: null, owner_id: null } : item);
-      saveLeads();
-      return jsonResponse({ ok: true, msg: '已将 ' + ids.length + ' 条线索放入公海' });
-    }
-    if (/^\/api\/leads\/\d+\/follow-up$/.test(path) && method === 'POST') {
-      const id = Number(path.split('/')[3]);
-      const follow = { id: Date.now(), status: body.status || '跟进', content: body.content || '', image_urls: body.image_urls || '', next_follow_at: body.next_follow_at || null, created_by: body.created_by || '张晓明', created_at: nowText() };
-      leadFollowUps[id] = [follow].concat(leadFollowUps[id] || []);
-      leads = leads.map(item => item.id === id ? { ...item, follow_count: (item.follow_count || 0) + 1, last_followed: nowText(), next_follow_at: follow.next_follow_at, latest_follow: { content: follow.content, created_by: follow.created_by } } : item);
-      saveLeads(); write('tiantu_admin_lead_followups', leadFollowUps);
-      return jsonResponse({ ok: true, msg: '跟进记录已保存' });
-    }
-    if (/^\/api\/leads\/\d+\/convert$/.test(path) && method === 'POST') {
-      const id = Number(path.split('/')[3]);
-      const lead = leads.find(item => item.id === id);
-      if (!lead) return jsonResponse({ ok: false, msg: '线索不存在' }, 404);
-      leads = leads.map(item => item.id === id ? { ...item, lead_status: 2, lead_status_label: '已转化' } : item);
-      const opportunity = body.convert_type === 'opportunity';
-      const match = customers.find(c => (lead.contact_mobile && c.mobile === lead.contact_mobile) || c.company_name === lead.company_name);
-      if (!match) customers.unshift(customerFromLead(lead, opportunity));
-      else if (!linkedLeadId(match) || linkedLeadId(match) === id) {
-        match.source_lead_id = id;
-        match.source_description ??= lead.source_description || '';
-      }
-      saveLeads(); saveCustomers();
-      return jsonResponse({ ok: true, msg: opportunity ? '线索已转化为商机' : '线索已转化为客户' });
-    }
-    if (path === '/api/leads/reclaim' && method === 'POST') {
-      const candidates = leads.filter(item => item.lead_status === 1 && item.reclaim_overdue);
-      leads = leads.map(item => candidates.some(c => c.id === item.id) ? { ...item, lead_status: 0, lead_status_label: '公海待认领', owner: null, owner_id: null } : item);
-      saveLeads();
-      return jsonResponse({ ok: true, reclaimed: candidates.length, params: { N_days: 7, M_days: 30 } });
     }
     if (path === '/api/upload/follow-up-image' && method === 'POST') {
       const file = init.body instanceof FormData ? init.body.get('file') : null;
@@ -363,7 +273,7 @@
         const b = item.business;
         const fields = { ...item, owner_name: [item.owner, archiveData?.ownerName(item.owner)].join(' '),
           contact: item.hot_contact?.name || item.contact_name };
-        const searchable = field === 'all' ? [item.customer_name, item.company_name, fields.contact, item.mobile,
+        const searchable = field === 'all' ? [item.customer_name, item.company_name, fields.contact, item.mobile, ...(item.contacts || []).flatMap(p => [p.name, p.mobile, p.email]),
           fields.owner_name, item.legal_person, item.source_description, ...b.market, b.cargo, b.route, b.service, b.opportunity, item.latest_follow?.content, ...(item.tags || [])].join(' ') : fields[field];
         if (keyword && !String(searchable ?? '').toLowerCase().includes(keyword)) return false;
         const followDay = (item.last_followup_at || '').slice(0,10);
@@ -451,7 +361,6 @@
       ];
       return jsonResponse({ ok: true, customer_name: customer.company_name, risk_level: riskLevel, risk_color: riskColor, risk_action: riskLevel === '高' ? '建议立即安排客户拜访，核查货量下滑和回款风险。' : riskLevel === '中' ? '建议本周完成一次有效跟进并更新下一步计划。' : '客户状态稳定，建议结合旺季计划推动增购与交叉销售。', insights, score_breakdown: { 货量表现: Math.max(0, Math.min(100, 70 + Number(customer.volume_mom || 0))), 回款表现: Number(customer.credit?.days_aged || 0) > 60 ? 45 : 85, 活跃互动: Math.min(100, 55 + Number(customer.monthly_order_count || 0) * 4) } });
     }
-    if (path === '/api/reminders/list') return jsonResponse({ ok: true, reminders: [], total: 0 });
     if (path === '/api/inquiries/list' && method === 'GET') {
       const status = url.searchParams.get('status') || '';
       const keyword = (url.searchParams.get('keyword') || '').toLowerCase();
@@ -492,11 +401,6 @@
       const item = orders.find(order => order.id === id || order.tracking_number === path.split('/')[3]);
       return item ? jsonResponse({ ok: true, order: item, events: item.events || [] }) : jsonResponse({ ok: false, msg: '运单不存在' }, 404);
     }
-    if (path === '/api/config' && method === 'GET') return jsonResponse({ ok: true, config: systemConfig });
-    if (path === '/api/config' && method === 'POST') {
-      systemConfig = { ...systemConfig, ...body }; write('tiantu_admin_config', systemConfig);
-      return jsonResponse({ ok: true, config: systemConfig, msg: '配置已保存' });
-    }
     if (path === '/api/v1/crm/moments' && method === 'GET') {
       const moments = read('tiantu_admin_moments', seedMoments);
       return jsonResponse({ ok: true, items: moments, total: moments.length, page: 1, page_size: 50, has_more: false });
@@ -514,49 +418,6 @@
   };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
-  function renderLeadPage() {
-    const tbody = document.getElementById('leadTableBody');
-    if (!tbody) return;
-    const items = leads.map(leadForView);
-    const date = value => value ? String(value).slice(0, 16).replace('T', ' ') : '';
-    tbody.replaceChildren();
-    for (const lead of items) {
-      const row = tbody.insertRow();
-      const status = Number(lead.lead_status);
-      const id = Number(lead.id);
-      const interest = lead.product_interest || lead.latest_follow?.content;
-      const owner = lead.owner || '未分配';
-      Object.assign(row.dataset, { leadId: id, pool: status, source: lead.source || '', owner,
-        market: lead.target_market || '', logistics: lead.logistics_type || '', next: date(lead.next_follow_at).slice(0,10),
-        search: [lead.company_name,lead.contact_name,lead.contact_mobile,lead.email,lead.source_description,interest,lead.latest_follow?.content].join(' ').toLowerCase() });
-      const hours = lead.reclaim_countdown_hours ?? 168;
-      row.innerHTML = '<td><input class="lead-checkbox" type="checkbox" value="' + id + '" onchange="updateBatchBar()"></td>'
-        + leadColumns.cells({
-          contact: lead.contact_name, phone: lead.contact_mobile, email: lead.email, logistics: lead.logistics_type,
-          market: lead.target_market, owner, hours: status === 1 ? hours + ' 小时' : '', source: lead.source, source_description: lead.source_description,
-          product: lead.product_interest, created: date(lead.created_at), recent: lead.latest_follow?.content,
-          count: lead.follow_count ?? 0, last: date(lead.last_followed), next: date(lead.next_follow_at)
-        }, {
-          company: '<button class="list-link" onclick="openDetailModal(' + id + ')">' + esc(lead.company_name || '—') + '</button>',
-          pool: '<span class="badge badge-' + ['gray','blue','green'][status] + '">' + esc(lead.lead_status_label) + '</span>'
-        })
-        + '<td>' + (status === 0 ? '<button class="btn btn-primary btn-sm" onclick="claimLead(' + id + ')">认领</button> ' : status === 1 ? '<button class="btn btn-outline btn-sm" onclick="openDetailModal(' + id + ', true)">跟进</button> ' : '')
-        + '<button class="btn btn-outline btn-sm" onclick="openDetailModal(' + id + ')">详情</button></td>';
-    }
-    for (const [id,key] of [['filterMarket','market'],['filterLogistics','logistics'],['filterSource','source'],['filterOwner','owner']]) {
-      const select = document.getElementById(id), selected = select.value;
-      const choices = [...new Set(Array.from(tbody.rows, row => row.dataset[key]).filter(Boolean))];
-      select.replaceChildren(new Option('全部',''), ...choices.map(text => new Option(text,text)));
-      if (choices.includes(selected)) select.value = selected;
-    }
-    const values = document.querySelectorAll('.stats-grid .stat-card .value');
-    const counts = [leads.length, leads.filter(item => item.lead_status === 0).length, leads.filter(item => item.lead_status === 1).length, leads.filter(item => item.lead_status === 2).length];
-    values.forEach((node, index) => { if (counts[index] !== undefined) node.textContent = counts[index]; });
-    if (typeof window.applyFilters === 'function') window.applyFilters();
-  }
-
-  window.refreshLeadList = renderLeadPage;
-
   function activityList(customer) {
     const items = customerActivities[customer.id] || [];
     if (!items.length && customer.latest_follow) return [{ content: customer.latest_follow.content, created_by: customer.latest_follow.created_by, created_at: customer.last_followup_at, activity_type: 'follow' }];
@@ -573,6 +434,7 @@
     window.openModal('<h3>新增客户跟进</h3><div class="modal-field"><label>客户</label><input value="' + esc(customer.company_name) + '" readonly></div><div class="modal-field"><label>跟进类型</label><select id="staticCustomerActivityType"><option value="电话">电话</option><option value="拜访">拜访</option><option value="会议">会议</option><option value="邮件">邮件</option></select></div><div class="modal-field"><label>跟进内容</label><textarea id="staticCustomerActivityContent" rows="4" placeholder="请输入本次跟进内容"></textarea></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveCustomerFollow(' + id + ')">保存跟进</button></div>');
   }
   function saveCustomerFollow(id) {
+    customers = read('tiantu_admin_customers', customers);
     const content = document.getElementById('staticCustomerActivityContent').value.trim();
     if (!content) return window.showToast('请输入跟进内容', 'error');
     const type = document.getElementById('staticCustomerActivityType').value;
@@ -775,6 +637,10 @@
         main_category: details.cargo, usual_routes: details.route, shipping_frequency: details.frequency,
         archive_details: { ...current.archive_details, ...details },
       };
+      if (current.primary_contact_id && current.contacts) {
+        updated.contacts = current.contacts.map(person => person.id === current.primary_contact_id ?
+          { ...person, name: contact_name, mobile, email: details.email } : person);
+      }
       const next = records.map(item => Number(item.id) === Number(updated.id) ? updated : item);
       try {
         write('tiantu_admin_customers', next);
@@ -840,9 +706,9 @@
 
     if (!archiveData) return;
     const list = document.getElementById('customerList');
-    const archiveCustomers = customers.filter(customer => Number(customer.id) > 10 && archiveData.profiles[customer.id]);
+    const archiveCustomers = customers.filter(customer => Number(customer.id) > 10 && (archiveData.profiles[customer.id] || archiveData.opportunityFor(customer.id)));
     const cards = archiveCustomers.map(customer => {
-      const profile = archiveData.profiles[customer.id];
+      const profile = archiveData.profiles[customer.id] || {cargo:customer.main_category,route:customer.usual_routes,opportunity:archiveData.opportunityFor(customer.id)};
       const stage = stageOf(customer);
       const warning = customer.volume_mom <= -20 || Boolean(profile.credit?.[2]);
       const url = prefix + '/customer/?id=' + Number(customer.id);
@@ -873,7 +739,6 @@
     window.openCustomer = showCustomerDetail;
     window.exportList = exportCustomers;
     window.placeholderAction = showManagementAction;
-    if (document.getElementById('leadTableBody')) renderLeadPage();
     hydrateCustomerDetailPage();
     hydrateSampleCustomerArchive();
     hydrateOpportunityPage();

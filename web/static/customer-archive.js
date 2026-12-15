@@ -130,7 +130,7 @@
       contact_name: customer.contact_name,
       source_description: customer.source_description,
       mobile: customer.mobile ?? original['电话'],
-      email: original['邮箱'],
+      email: customer.email || original['邮箱'],
       region: profile?.region,
       channel: profile?.channel,
       markets: profile?.markets?.join('、'),
@@ -173,6 +173,18 @@
     });
   }
 
+  function conversionRecords(customer) {
+    const contacts=(customer.contacts || []).filter(person=>person.id!==customer.primary_contact_id);
+    const extras=window.__TIANTU_CUSTOMER_ARCHIVES__.extraOpportunities(customer.id);
+    const extraContacts=contacts.length ? section('archive-contacts','其他联系人',
+      contacts.map(person=>fields([['姓名',person.name],['手机号',person.mobile],['邮箱',person.email]])).join('')) : '';
+    const extraDeals=extras.length ? section('archive-extra-deals','其他商机',
+      extras.map(({value})=>fields([['商机名称',value[0]],['当前阶段',value[1]],['预计金额',currency(value[2])],
+        ['预计赢率',value[3]+'%'],['预计成交日',value[4]],['下一步',value[5]]])).join(''),
+      `<a target="_top" href="/tiantu-crm-admin/web/?tab=customer-operations&amp;view=opportunities&amp;customer=${Number(customer.id)}">商机管理</a>`) : '';
+    return extraContacts+extraDeals;
+  }
+
   function render(root, customer, profile, legacyFields = [], save) {
     const values = editableValues(customer, profile, legacyFields);
     const shipments = profile ? shipmentRows(customer, profile) : [];
@@ -185,8 +197,9 @@
       ${profile ? notices(profile) : ''}
       ${section('archive-profile', '企业资料与运输偏好', fields([
         ['客户编号', customer.id], ['客户类型', (customer.tags || [])[1]], ['客户归属', ownerName(customer.owner)],
-        ['客户来源', customer.source], ['来源说明', values.source_description], ['主要联系人', values.contact_name], ['电话', values.mobile], ['邮箱', values.email], ...detailFields,
+        ['客户来源', customer.source], ...(customer.acquisition_channel ? [['获客渠道', customer.acquisition_channel]] : []), ['来源说明', values.source_description], ['主要联系人', values.contact_name], ['电话', values.mobile], ['邮箱', values.email], ...detailFields,
       ]))}
+      ${conversionRecords(customer)}
       ${profile ? `<div class="archive-columns">${volumeCard(profile)}${orderCard(profile, shipments)}</div>
       <div class="archive-columns">${opportunityCard(customer, profile)}${creditCard(profile)}</div>
       ${quotationCard(customer, profile)}${shipmentCard(profile, shipments)}` : (window.__TIANTU_CUSTOMER_ARCHIVES__.opportunityFor(customer.id) ? opportunityCard(customer, {opportunity:window.__TIANTU_CUSTOMER_ARCHIVES__.opportunityFor(customer.id)}) : '')}`;

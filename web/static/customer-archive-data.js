@@ -188,13 +188,17 @@
   function opportunityFor(id) {
     return storedOpportunity(id)?.value || profiles[id]?.opportunity || null;
   }
+  function extraOpportunities(id) {
+    return Object.keys(localStorage).filter(key=>key.startsWith('tiantu_crm_operations_deal_'))
+      .map(key=>JSON.parse(localStorage.getItem(key))).filter(row=>row?.customer===Number(id) && row.value);
+  }
   function opportunityHistory(id) {
     return storedOpportunity(id)?.history || [];
   }
   function saveOpportunity(id, value) {
     const history = opportunityHistory(id);
     history.push({at:new Date().toLocaleString('sv-SE'),stage:value[1],action:value[5]});
-    localStorage.setItem(opportunityKey(id), JSON.stringify({value,history}));
+    localStorage.setItem(opportunityKey(id), JSON.stringify({...storedOpportunity(id),value,history}));
     if (profiles[id]) profiles[id].opportunity = value;
   }
   for (const [id,profile] of Object.entries(profiles)) {
@@ -202,5 +206,5 @@
     if (saved) profile.opportunity = saved.value;
   }
 
-  window.__TIANTU_CUSTOMER_ARCHIVES__ = { snapshot, customers, profiles, ownerName, opportunityFor, opportunityHistory, saveOpportunity };
+  window.__TIANTU_CUSTOMER_ARCHIVES__ = { snapshot, customers, profiles, ownerName, opportunityFor, extraOpportunities, opportunityHistory, saveOpportunity };
 })();

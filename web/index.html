@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>跨境物流CRM - ShareAI</title>
 <link rel="stylesheet" href="/tiantu-crm-admin/web/static/css/style.css">
+<script src="static/crm-reference-data.js"></script>
+<script src="static/lead-store.js"></script>
 <script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
 <style data-inline-crm-css>
 :root {
@@ -257,7 +259,9 @@ tr:hover td { background:#f8fafc; }
     <h3>今日业务待办</h3>
     <div class="todo-line"><span>待核价询价</span><span class="todo-count">3</span></div>
     <div class="todo-line"><span>异常运单</span><span class="todo-count" style="background:#fef2f2;color:#dc2626;">3</span></div>
-    <div class="todo-line"><span>即将回收线索</span><span class="todo-count" style="background:#fff7ed;color:#c2410c;">2</span></div>
+    <a class="todo-line" id="leadDue" href="?tab=leads&amp;reminder=待跟进"><span>待跟进线索</span><span class="todo-count">0</span></a>
+    <a class="todo-line" id="leadLate" href="?tab=leads&amp;reminder=已逾期"><span>逾期未跟进</span><span class="todo-count" style="background:#fef2f2;color:#c2410c;">0</span></a>
+    <a class="todo-line" id="leadReclaim" href="?tab=leads&amp;reminder=即将回收"><span>即将回收线索</span><span class="todo-count" style="background:#fff7ed;color:#c2410c;">0</span></a>
   </div>
 </section>
 
@@ -278,7 +282,7 @@ tr:hover td { background:#f8fafc; }
   <div class="stat-card">
     <div class="label">客户总数</div>
     <div class="value">18</div>
-    <div class="sub">线索 8 · 合作客户 10</div>
+    <div class="sub"><span id="leadTotal"></span>合作客户 10</div>
   </div>
   <div class="stat-card success">
     <div class="label">在途运单</div>
@@ -318,17 +322,7 @@ tr:hover td { background:#f8fafc; }
     <div class="panel-header">📋 最近跟进动态</div>
     <div class="panel-body" style="max-height:280px;overflow-y:auto;">
       
-      <div style="padding:8px 0;border-bottom:1px solid var(--border);">
-        <div class="flex-between">
-          <strong style="font-size:13px;">
-            🎯 线索
-            <span class="badge badge-gray">call</span>
-          </strong>
-          <span class="text-sm">08-13 14:07</span>
-        </div>
-        <div style="font-size:13px;margin-top:2px;">与陈总电话沟通，确认电池品类出货计划，每月约5-8个方，需要美森渠道</div>
-        <div class="text-sm">操作人: 张晓明</div>
-      </div>
+      <div id="lastLeadActivity" style="padding:8px 0;border-bottom:1px solid var(--border);" hidden></div>
       
       <div style="padding:8px 0;border-bottom:1px solid var(--border);">
         <div class="flex-between">
@@ -544,7 +538,7 @@ new Chart(document.getElementById('trendChart'), {
     var suffix = new URLSearchParams();
     if (!shouldPush) {
       var incoming = new URLSearchParams(location.search);
-      var keys = { 'customer-operations':['customer','view'], workorders:['ticket'], tracking:['waybill'] };
+      var keys = { leads:['reminder','id'], 'customer-operations':['customer','view'], workorders:['ticket'], tracking:['waybill'] };
       (keys[route] || []).forEach(function (key) { if (incoming.has(key)) suffix.set(key, incoming.get(key)); });
     }
     frame.src = '/tiantu-crm-admin/web/' + route + '/' + (suffix.size ? '?' + suffix : '');
@@ -563,6 +557,43 @@ new Chart(document.getElementById('trendChart'), {
       }
     });
   });
+  function updateLeadMenu() {
+    var api = window.crmLeadStore;
+    var ctx = api.context();
+    var link = sidebar.querySelector('a[href$="/web/leads/"]');
+    link.style.display = ctx.access.menu ? '' : 'none';
+    var stats = api.summary();
+    document.getElementById('leadTotal').textContent = ctx.access.menu ? '线索 ' + stats.total + ' · ' : '';
+    for (const [key,count] of [['leadDue',stats.due],['leadLate',stats.overdue],['leadReclaim',stats.reclaim]]) {
+      var row = document.getElementById(key);
+      row.style.display = ctx.access.menu ? '' : 'none';
+      row.querySelector('.todo-count').textContent = count;
+    }
+    var latest = document.getElementById('lastLeadActivity');
+    if (!latest) return;
+    latest.hidden = true;
+    if (ctx.access.menu) api.handle('/api/leads/list','GET').then(function(result) {
+      var items = (result.data.leads || []).filter(l => l.latest_follow && l.last_followed);
+      var lead = items.sort((a,b) => b.last_followed.localeCompare(a.last_followed))[0];
+      if (!lead) return;
+      latest.hidden = false;
+      latest.replaceChildren();
+      var title = document.createElement('a');
+      title.href = '?tab=leads&id=' + lead.id;
+      title.textContent = '线索 · ' + lead.company_name;
+      var note = document.createElement('div');
+      note.className = 'text-sm';
+      note.textContent = api.minute(lead.last_followed).replace('T',' ') + ' · ' + lead.latest_follow.content;
+      latest.append(title,note);
+    });
+  }
+  window.updateLeadMenu = updateLeadMenu;
+  window.addEventListener('storage', function(e) {
+    if (!e.key || Object.values(window.crmLeadStore.keys).includes(e.key) || e.key===window.crmLeadStore.identityKey) updateLeadMenu();
+  });
+  window.addEventListener('focus',updateLeadMenu);
+  setInterval(function(){ if(!document.hidden && frame.style.display==='none') updateLeadMenu(); },30000);
+  updateLeadMenu();
   var initial = new URLSearchParams(location.search).get('tab');
   activate(routes.includes(initial) ? initial : 'dashboard', false);
 })();

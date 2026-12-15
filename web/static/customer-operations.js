@@ -204,7 +204,7 @@
       const cid=extra?.customer || Number(id||v.customer), value=[v.name,v.stage,Number(v.amount),Number(v.probability),v.close,v.next];
       if(extra || (!id && archive.opportunityFor(cid))) {
         const history=extra?records('deal').find(r=>r.id===extra.id).history:[];
-        save('deal',{id:extra?.id||crypto.randomUUID(),customer:cid,value,history:[...history,{at:new Date().toLocaleString('sv-SE'),stage:v.stage,action:v.next}]});
+        save('deal',{...extra,id:extra?.id||crypto.randomUUID(),customer:cid,value,history:[...history,{at:new Date().toLocaleString('sv-SE'),stage:v.stage,action:v.next}]});
       } else archive.saveOpportunity(cid,value);
     });
   }
