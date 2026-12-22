@@ -337,6 +337,25 @@
       return merged;
     });
     const customers=read(keys.customers,reference.customers || []);
+    // Include the customer center's locally created identities in conversion checks.
+    // Stable numeric counterparts keep the existing lead and opportunity IDs compatible.
+    const center=read('tt.crm.customers.p0.v1',null);
+    for(const group of center?.rows || []) {
+      const id=group.legacy || 10000000000+parseInt(group.id.slice(2),16);
+      let record=customers.find(row=>row.id===id);
+      if(!record && !group.legacy) {
+        record={id,group_id:group.id,created_at:group.created,source:group.source,
+          tags:[group.type],contact_name:'',mobile:'',masked_mobile:'',contacts:[]};
+        customers.push(record);
+      }
+      if(!record)continue;
+      record.company_name=record.customer_name=group.name;
+      if(!group.legacy) {
+        record.owner=group.owners[0]?.rep || '';
+        record.owner_id=team.find(u=>u.name===record.owner)?.id || null;
+        record.ownership_status=record.owner?'MY_CUSTOMER':'COMPANY_POOL';
+      }
+    }
     const byLead=new Map();
     for(const c of customers) {
       const id=c.source_lead_id ?? reference.customers?.find(row=>row.id===c.id)?.source_lead_id;

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -207,8 +207,9 @@ tr:hover td { background:#f8fafc; }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg> 线索管理
       </a>
       <a href="/tiantu-crm-admin/web/customers/" class="">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15a4 4 0 0 1 3 4v2"/></svg> 客户管理与商机
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15a4 4 0 0 1 3 4v2"/></svg> 客户管理
       </a>
+      <a href="/tiantu-crm-admin/web/opportunities/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 9v6l-4 2v-8z M8 9h8"/></svg> 商机管理</a>
       <a href="/tiantu-crm-admin/web/customer-operations/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M3 5h18v15H3z M3 10h18 M8 3v4m8-4v4 M7 16l3-3 3 2 4-3"/></svg> 客户运营</a>
       <a href="/tiantu-crm-admin/web/deals/">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v6 M4 4v16h12v-4 M9 15l1-4 8-8 3 3-8 8z"/></svg> 客户开户
@@ -274,7 +275,7 @@ tr:hover td { background:#f8fafc; }
     <button class="quick-entry" onclick="openAdminTab('tracking')"><span class="quick-icon">仓</span><strong>预留仓位</strong><small>运力与节点跟踪</small></button>
     <button class="quick-entry" onclick="showToast('打卡状态已记录')"><span class="quick-icon">✓</span><strong>团队打卡</strong><small>当日拜访签到</small></button>
     <button class="quick-entry" onclick="openAdminTab('workorders')"><span class="quick-icon">单</span><strong>客服工单</strong><small>工单处理与回复</small></button>
-    <button class="quick-entry" onclick="openAdminTab('settings')"><span class="quick-icon">待</span><strong>规则与待办</strong><small>回收规则配置</small></button>
+    <button class="quick-entry" onclick="openAdminTab('settings')"><span class="quick-icon">配</span><strong>线索配置</strong><small>字典与持有上限</small></button>
   </div>
 </section>
 
@@ -483,7 +484,7 @@ new Chart(document.getElementById('trendChart'), {
   var main = document.querySelector('.main');
   var sidebar = document.querySelector('.sidebar-nav');
   if (!main || !sidebar) return;
-  var routes = ['leads', 'customers', 'customer-operations', 'deals', 'moments', 'inquiry', 'tracking', 'workorders', 'settings'];
+  var routes = ['leads', 'customers', 'opportunities', 'customer-operations', 'deals', 'moments', 'inquiry', 'tracking', 'workorders', 'settings'];
   var dashboardNodes = Array.from(main.children);
   var navLinks = Array.from(sidebar.querySelectorAll('a'));
   var frame = document.createElement('iframe');
@@ -538,7 +539,7 @@ new Chart(document.getElementById('trendChart'), {
     var suffix = new URLSearchParams();
     if (!shouldPush) {
       var incoming = new URLSearchParams(location.search);
-      var keys = { leads:['reminder','id'], 'customer-operations':['customer','view'], workorders:['ticket'], tracking:['waybill'] };
+      var keys = { opportunities:['customer','new','view','id','lead','action'], customers:['customer','view','sub','menu','createDeal','op','unit'], leads:['reminder','id'], 'customer-operations':['customer','view'], workorders:['ticket'], tracking:['waybill'] };
       (keys[route] || []).forEach(function (key) { if (incoming.has(key)) suffix.set(key, incoming.get(key)); });
     }
     frame.src = '/tiantu-crm-admin/web/' + route + '/' + (suffix.size ? '?' + suffix : '');
@@ -562,9 +563,23 @@ new Chart(document.getElementById('trendChart'), {
     var ctx = api.context();
     var link = sidebar.querySelector('a[href$="/web/leads/"]');
     link.style.display = ctx.access.menu ? '' : 'none';
+    const center = JSON.parse(localStorage.getItem('tt.crm.customers.p0.v1') || 'null')?.leadCenter;
+    document.getElementById('leadReclaim').hidden=true;
+    document.getElementById('leadReclaim').style.display='none';
+    if(center){
+      const user=['张晓明','李强','王芳','赵琳','周敏'][Number(sessionStorage.leadV1Role||0)];
+      const mine=center.rows.filter(l=>l.owner===user&&!['已转化','已无效'].includes(l.life));
+      const tasks=mine.flatMap(l=>l.tasks).filter(t=>t.state==='待完成');
+      const now=new Date(Date.now()+28800000).toISOString().slice(0,19).replace('T',' ');
+      document.getElementById('leadTotal').textContent='线索 '+mine.length+' · ';
+      document.querySelector('#leadDue .todo-count').textContent=tasks.filter(t=>t.due.slice(0,10)===now.slice(0,10)&&t.due>=now).length;
+      document.querySelector('#leadLate .todo-count').textContent=tasks.filter(t=>t.due<now).length;
+      document.getElementById('lastLeadActivity').hidden=true;
+      return;
+    }
     var stats = api.summary();
     document.getElementById('leadTotal').textContent = ctx.access.menu ? '线索 ' + stats.total + ' · ' : '';
-    for (const [key,count] of [['leadDue',stats.due],['leadLate',stats.overdue],['leadReclaim',stats.reclaim]]) {
+    for (const [key,count] of [['leadDue',stats.due],['leadLate',stats.overdue]]) {
       var row = document.getElementById(key);
       row.style.display = ctx.access.menu ? '' : 'none';
       row.querySelector('.todo-count').textContent = count;
@@ -601,4 +616,3 @@ new Chart(document.getElementById('trendChart'), {
 
 </body>
 </html>
-

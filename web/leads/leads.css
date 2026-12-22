@@ -1,0 +1,104 @@
+#editor details {
+  border: 1px solid #dce6f2;
+  border-radius: 9px;
+  padding: 12px 16px;
+  background: #fbfdff;
+}
+#editor summary {
+  font-weight: 600;
+  color: #244875;
+  cursor: pointer;
+}
+#editor details[open] summary {
+  margin-bottom: 15px;
+}
+#editor .block {
+  margin: 10px 0;
+  padding: 14px;
+  background: #fff;
+}
+#editor h3 {
+  font-size: 15px;
+}
+#editor article {
+  scrollbar-width: thin;
+}
+#review:empty {
+  display: none;
+}
+#review:not(:empty) {
+  display: grid;
+  gap: 12px;
+}
+#advanced .grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.filters {
+  grid-template-columns: repeat(3, minmax(120px, 1fr)) auto;
+}
+.filters:has(> label:only-of-type) {
+  grid-template-columns: minmax(150px, 360px) auto;
+}
+.data.plain > table > thead th:nth-child(2),
+.plain .record > td:nth-child(2) {
+  position: static;
+  padding-left: 12px;
+}
+.data.plain > table > thead th:first-child,
+.plain .record > .name {
+  left: 0;
+  padding: 10px 14px;
+  min-width: 195px;
+}
+.data:not(.plain) > table > thead th:nth-child(2) {
+  padding-left: 12px;
+}
+.record > .name {
+  padding-left: 12px;
+}
+.data .record > td {
+  height: 48px;
+}
+#crm .data {
+  max-height: max(290px, calc(100dvh - 315px));
+}
+#crm > .box > .row {
+  flex-wrap: wrap;
+}
+#crm .timeline p {
+  white-space: pre-wrap;
+}
+#crm .pill {
+  font-weight: 550;
+}
+#crm .tabs {
+  gap: 26px;
+}
+#crm .bar > .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 850px) {
+  .filters,
+  #advanced .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters > .row {
+    grid-column: 1/-1;
+  }
+
+  .tabs {
+    gap: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+  .data .record .name {
+    position: static;
+  }
+  .data.plain > table > thead th:first-child,
+  .plain .record > .name {
+    position: static;
+  }
+}

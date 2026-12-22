@@ -194,7 +194,7 @@
     if(l.lead_status===0) return '<p class="lead-info">认领或分配后可登记跟进和转化客户。</p>';
     if(l.lead_status!==2) return '';
     const id=Number(l.customer_id);
-    const archive=id?(id<=10?'../customer/'+id+'/':'../customer/?id='+id):'../?tab=customers';
+    const archive='../?tab=customers'+(id?'&amp;customer='+id:'');
     return `<div class="lead-info"><strong>${l.conversion_mode==='link'?'已关联客户':'已转化'}</strong>
       <a href="${archive}" target="_top">${esc(l.customer_name || '前往客户管理')} ↗</a>
       ${esc(l.contact_result)} ${l.opportunity_id && id?`<a href="../?tab=customer-operations&amp;view=opportunities&amp;customer=${id}" target="_top">商机 · ${esc(l.opportunity_name)} ↗</a>`:''}

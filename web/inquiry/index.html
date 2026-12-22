@@ -29,6 +29,7 @@ body{background:#f0f4f8}.main{width:100%;margin:0;padding:24px}.page-head,.toolb
     <input type="search" class="form-input search" aria-label="报价搜索" id="quoteKeyword" placeholder="报价单号、客户、线路或渠道" oninput="loadQuotations()">
     <select id="quoteStatus" class="form-select" aria-label="报价状态" style="width:auto" onchange="loadQuotations()"><option value="">全部报价状态</option></select>
   </div>
+  <section id="linkedCards" class="inquiry-list" style="margin-bottom:14px"></section>
   <section id="cardList" class="inquiry-list"></section>
 </main>
 <div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
@@ -39,8 +40,21 @@ async function json(url,options){return fetch(url,options).then(r=>r.json())}
 function badge(item){const c={new:'badge-gray',pricing:'badge-yellow',quoted:'badge-blue',sent:'badge-blue',accepted:'badge-green',expired:'badge-red'}[item.status]||'badge-gray';return `<span class="badge ${c}">${esc(item.status_label)}</span>`}
 function setTab(tab,button){activeTab=tab;document.querySelectorAll('.segment button').forEach(x=>x.classList.toggle('active',x===button));document.getElementById('inquiryToolbar').classList.toggle('hidden',tab!=='inquiry');document.getElementById('quotationToolbar').classList.toggle('hidden',tab!=='quotation');tab==='inquiry'?loadInquiries():loadQuotations()}
 function setFilter(status,button){activeStatus=status;document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===button));loadInquiries()}
-async function loadInquiries(){const q=new URLSearchParams({status:activeStatus,keyword:document.getElementById('searchInput').value});const r=await json('/api/inquiries/list?'+q);if(activeTab!=='inquiry')return;document.getElementById('cardList').innerHTML=r.inquiries.length?r.inquiries.map(i=>`<article class="business-card"><div class="card-head"><span class="number">${i.inquiry_no}</span>${badge(i)}</div><div class="company">${esc(i.customer_name)}</div><div class="text-sm">联系人　${esc(i.contact_name || '—')}</div><div class="route">${esc(i.route)} · ${esc(i.transport_mode)}</div><div class="details"><div><small>货物</small><strong>${esc(i.cargo_desc)}</strong></div><div><small>重量</small><strong>${Number(i.weight_kg||0).toLocaleString()} kg</strong></div><div><small>体积</small><strong>${esc(i.volume_cbm)} m³</strong></div></div><div class="remark">${esc(i.remark||'暂无补充要求')}</div><div class="card-foot"><span class="owner">${esc(i.owner)} · ${esc(i.created_at)}</span>${i.status==='quoted'?'<button class="btn btn-outline btn-sm" onclick="setTab(\'quotation\',document.querySelector(\'[data-tab=quotation]\'))">查看报价</button>':`<button class="btn btn-outline btn-sm" onclick="urge(${i.id})">催核价</button>`}</div></article>`).join(''):'<div class="empty">暂无符合条件的询价</div>'}
-async function loadQuotations(){const r=await json('/api/quotations/list');if(activeTab !== 'quotation') return;
+function linkedCards(){
+ const db=JSON.parse(localStorage.getItem('tt.crm.customers.p0.v1')||'null'),role=+(sessionStorage.getItem('op-role')||sessionStorage.getItem('crm-role-p0')||0)
+ const key=document.getElementById(activeTab==='inquiry'?'searchInput':'quoteKeyword').value.trim().toLowerCase()
+ const cards=[]
+ for(const c of db?.rows||[])for(const q of c.quotes){
+ const d=c.deals.find(x=>x.id===q.op)
+ if(!d||!(role===2||role===0&&d.org==='华南区'||role===1&&d.owner==='李强'||role===3&&d.helpers?.some(x=>x.person==='徐宁'&&x.rights.includes('询价'))))continue
+ if(activeTab==='inquiry'&&activeStatus&&activeStatus!==(q.quoted?'quoted':'new')||activeTab!=='inquiry'&&!q.quoted)continue
+ if(![c.name,q.name,q.id,d.id].join(' ').toLowerCase().includes(key))continue
+ cards.push('<article class="business-card"><div class="card-head"><span class="number">'+esc(q.id)+' · 商机询价</span><span class="badge badge-blue">'+esc(q.status)+'</span></div><div class="company">'+esc(c.name)+'</div><div class="route">'+esc(q.name)+' · '+esc(q.mode)+'</div><p>'+esc(q.cargo)+'</p><div class="card-foot"><a target="_top" href="../?tab=opportunities&id='+encodeURIComponent(d.id)+'&view=quote">'+esc(d.id)+' · 查看商机</a>'+esc(role<3&&q.quoted?q.currency+' '+q.amount:'')+'</div></article>')
+ }
+ document.getElementById('linkedCards').innerHTML=cards.join('')
+}
+async function loadInquiries(){linkedCards();const q=new URLSearchParams({status:activeStatus,keyword:document.getElementById('searchInput').value});const r=await json('/api/inquiries/list?'+q);if(activeTab!=='inquiry')return;document.getElementById('cardList').innerHTML=r.inquiries.length?r.inquiries.map(i=>`<article class="business-card"><div class="card-head"><span class="number">${i.inquiry_no}</span>${badge(i)}</div><div class="company">${esc(i.customer_name)}</div><div class="text-sm">联系人　${esc(i.contact_name || '—')}</div><div class="route">${esc(i.route)} · ${esc(i.transport_mode)}</div><div class="details"><div><small>货物</small><strong>${esc(i.cargo_desc)}</strong></div><div><small>重量</small><strong>${Number(i.weight_kg||0).toLocaleString()} kg</strong></div><div><small>体积</small><strong>${esc(i.volume_cbm)} m³</strong></div></div><div class="remark">${esc(i.remark||'暂无补充要求')}</div><div class="card-foot"><span class="owner">${esc(i.owner)} · ${esc(i.created_at)}</span>${i.status==='quoted'?'<button class="btn btn-outline btn-sm" onclick="setTab(\'quotation\',document.querySelector(\'[data-tab=quotation]\'))">查看报价</button>':`<button class="btn btn-outline btn-sm" onclick="urge(${i.id})">催核价</button>`}</div></article>`).join(''):'<div class="empty">暂无符合条件的询价</div>'}
+async function loadQuotations(){linkedCards();const r=await json('/api/quotations/list');if(activeTab !== 'quotation') return;
   const status = document.getElementById('quoteStatus'), selected = status.value;
   const choices = new Map(r.quotations.map(q=>[q.status,q.status_label]));
   status.replaceChildren(new Option('全部报价状态',''), ...Array.from(choices, ([key,label])=>new Option(label,key)));

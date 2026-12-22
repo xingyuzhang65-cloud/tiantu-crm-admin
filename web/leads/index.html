@@ -1,164 +1,22 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>线索管理 · 跨境物流CRM</title>
-<link rel="stylesheet" href="/tiantu-crm-admin/web/static/css/style.css">
-<script src="/tiantu-crm-admin/web/static/crm-reference-data.js"></script>
-<script src="../static/customer-archive-data.js"></script>
-<script src="../static/lead-store.js"></script>
-<script src="/tiantu-crm-admin/web/static/admin-pages.js"></script>
-<link rel="stylesheet" href="../static/css/scheme-b.css">
-<script src="../static/list-columns.js"></script>
-<link rel="stylesheet" href="../static/css/leads.css">
-<script defer src="../static/lead-common.js"></script>
-<script defer src="../static/lead-excel.js"></script>
-<script defer src="../static/leads.js"></script>
-</head>
-<body>
-<div class="app">
-  <aside class="sidebar">
-    <div class="sidebar-header">
-      <h2>🚢 跨境物流CRM</h2>
-      <div class="sub">Powered by ShareAI 智能引擎</div>
-    </div>
-    <nav class="sidebar-nav">
-      <a href="/" class="">
-        <span class="icon">📊</span> 经营仪表盘
-      </a>
-      <a href="/leads/" id="directLeadMenu" class="active">
-        <span class="icon">🎯</span> 线索管理
-      </a>
-      <a href="/customers" class="">
-        <span class="icon">👥</span> 客户管理与商机
-      </a>
-      <a href="/quotation" class="">
-        <span class="icon">💰</span> 报价管理
-      </a>
-      <a href="/tracking" class="">
-        <span class="icon">📍</span> 轨迹与客服
-      </a>
-      <a href="/risk" class="">
-        <span class="icon">🛡️</span> 风控授信
-      </a>
-      <a href="/analytics" class="">
-        <span class="icon">📈</span> 经营分析
-      </a>
-      <a href="/moments" class="">
-        <span class="icon">📱</span> 团队广场
-        <span class="sidebar-badge">NEW</span>
-      </a>
-      <a href="/ai-assistant" class="">
-        <span class="icon">🤖</span> AI智能助手
-        <span class="sidebar-badge">AI</span>
-      </a>
-    </nav>
-    <div style="position:absolute;bottom:20px;left:20px;right:20px;font-size:11px;color:rgba(255,255,255,.4);">
-      结合纷享销客 ShareAI · 天图架构
-    </div>
-  </aside>
-  <main class="main">
-    
-<header class="lead-header">
-  <div class="lead-title"><h1>线索管理</h1><span id="leadIdentity"></span></div>
-  <div class="lead-tools">
-    <button class="lead-text" data-action="logs">操作日志</button>
-    <button class="lead-text" data-action="rules">规则配置</button>
-    <button class="lead-text" data-action="permissions">权限管理</button>
-    <button class="btn btn-outline" data-action="import">批量导入</button>
-    <button class="btn btn-primary" data-action="create">＋ 新建线索</button>
-  </div>
-</header>
-<p id="denied" class="panel panel-body" hidden>当前角色没有线索管理菜单权限。</p>
-<div id="leadListPage">
-  <div class="lead-summary" id="leadSummary" aria-label="线索概览"></div>
-  <section class="lead-surface panel">
-    <nav class="lead-tabs" id="tabBar" aria-label="线索状态">
-      <button data-tab="all">全部线索</button>
-      <button data-tab="private">私海跟进中</button>
-      <button data-tab="public">公海待认领</button>
-      <button data-tab="converted">已转化</button>
-      <button data-tab="invalid">已无效</button>
-    </nav>
-<form class="crm-list-query compact-list-query" id="filterBar" autocomplete="off">
-  <label class="wide">关键词<input type="search" id="filterKeyword" placeholder="公司、联系人、电话、来源或需求"></label>
-  <label>目标市场<select id="filterMarket"></select></label>
-  <label>线索来源<select id="filterSource"></select></label>
-
-  <label>跟进提醒<select id="filterReminder"><option value="">全部</option><option>待跟进</option><option>已逾期</option><option>已计划</option><option>即将回收</option></select></label>
-  <div><button type="reset" class="btn btn-outline">清空</button></div>
-  <details class="more-list-filters"><summary>更多筛选</summary><div class="more-filter-fields">
-    <label>物流偏好<select id="filterLogistics"></select></label>
-    <label>归属销售<select id="filterOwner"></select></label>
-    <label>有效性<select id="filterValidity"><option value="">全部</option><option>待判断</option><option>有效</option><option>无效</option></select></label>
-    <label>获客渠道<select id="filterChannel"></select></label>
-    <label>下次跟进自<input type="date" id="nextFrom"></label>
-    <label>下次跟进至<input type="date" id="nextTo"></label>
-  </div></details>
-</form>
-
-<div class="lead-table-tools">
-  <span id="matchCount" aria-live="polite"></span>
-  <div id="batchBar" hidden>
-    <span id="batchCount"></span>
-    <button type="button" class="btn btn-sm btn-primary" data-action="batchAssign">批量分配</button>
-    <button type="button" class="btn btn-sm btn-outline" data-action="batchReturn">退回公海</button>
-    <button type="button" class="list-link" data-action="clearSelection">取消选择</button>
-  </div>
-  <button type="button" class="btn btn-outline btn-sm" data-open-columns>显示列</button>
-</div>
-<!-- 线索列表 -->
-<div class="panel lead-list-panel">
-  <div class="panel-body table-wrap" style="padding:0;">
-    <table class="crm-fields-table" id="leadsListTable" data-previous-defaults="company contact market source pool owner next">
-      <thead>
-        <tr>
-          <th style="width:36px;"><input type="checkbox" id="selectAll" aria-label="选择本页可操作的线索"></th>
-          <th scope="col" data-column="company" data-required>公司名称</th>
-          <th scope="col" data-column="contact">联系人</th>
-          <th scope="col" data-column="pool">池状态</th>
-          <th scope="col" data-column="validity">有效性</th>
-          <th scope="col" data-column="owner">归属销售</th>
-          <th scope="col" data-column="reminder">跟进提醒</th>
-          <th scope="col" data-column="next">下次跟进时间</th>
-          <th scope="col" data-column="task" data-optional>跟进任务</th>
-          <th scope="col" data-column="phone">手机号</th>
-          <th scope="col" data-column="market" data-optional>目标市场</th>
-          <th scope="col" data-column="logistics" data-optional>物流偏好</th>
-          <th scope="col" data-column="source">线索来源</th>
-          <th scope="col" data-column="source_description" data-optional>来源说明</th>
-          <th scope="col" data-column="channel" data-optional>获客渠道</th>
-          <th scope="col" data-column="grade" data-optional>评级</th>
-          <th scope="col" data-column="last" data-optional>最近跟进时间</th>
-          <th scope="col" data-column="count" data-optional>跟进次数</th>
-          <th scope="col" data-column="hours" data-optional>回收倒计时</th>
-          <th scope="col" data-column="email" data-optional>联系邮箱</th>
-          <th scope="col" data-column="product" data-optional>意向产品</th>
-          <th scope="col" data-column="recent" data-optional>最近跟进内容</th>
-          <th scope="col" data-column="created" data-optional>创建时间</th>
-          <th scope="col" class="lead-actions-cell">操作</th>
-        </tr>
-      </thead>
-      <tbody id="leadTableBody"></tbody>
-    </table><p class="query-empty" id="leadEmpty" hidden>没有匹配的线索，请调整查询条件。</p>
-    
-  </div>
-  <div id="leadPager" class="lead-pager"></div>
-</div>
-
-  </section>
-  <footer class="lead-foot"><span id="ruleHint"></span><button class="lead-text" data-action="reclaim">手动回收</button></footer>
-</div>
-<dialog id="listColumnsDialog" class="list-columns-dialog" aria-labelledby="listColumnsTitle">
-  <h2 id="listColumnsTitle">显示列</h2>
-  <div class="column-choices"></div>
-  <form method="dialog"><button type="button" class="btn btn-outline" data-defaults>恢复默认</button><button class="btn btn-primary">完成</button></form>
-</dialog>
-<section id="leadDetailPage" aria-label="线索详情" hidden></section>
-  </main>
-</div>
-<dialog id="leadDialog" aria-labelledby="leadDialogTitle"></dialog>
-<div id="leadToast" role="status" hidden></div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>线索管理 · 跨境物流 CRM</title>
+    <link rel="stylesheet" href="../static/css/style.css" />
+    <link rel="stylesheet" href="../static/css/scheme-b.css" />
+    <link rel="stylesheet" href="../customers/customers.css" />
+    <script src="../static/crm-reference-data.js"></script>
+    <script src="../static/customer-archive-data.js"></script>
+    <script src="../static/admin-pages.js"></script>
+    <script src="../customers/multiselect.js"></script>
+    <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./leads.css" />
+  </head>
+  <body>
+    <main class="main" id="crm"></main>
+    <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
 </html>

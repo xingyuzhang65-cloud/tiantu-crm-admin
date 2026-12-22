@@ -1,56 +1,22 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>我的 / 系统参数 · 跨境物流 CRM</title>
-<link rel="stylesheet" href="../static/css/style.css">
-<link rel="stylesheet" href="../static/css/scheme-b.css">
-<link rel="stylesheet" href="../static/css/leads.css">
-<script src="../static/crm-reference-data.js"></script>
-<script src="../static/lead-store.js"></script>
-<script src="../static/admin-pages.js"></script>
-<script defer src="../static/lead-common.js"></script>
-<script defer src="../static/lead-settings.js"></script>
-</head>
-<body>
-<main class="lead-settings">
-  <header class="lead-header">
-    <div class="lead-title"><h1>我的 / 系统参数</h1><span id="leadIdentity"></span></div>
-    <div class="lead-tools">
-      <a class="btn btn-outline" id="leadHome" target="_top" href="../?tab=leads">线索管理</a>
-      <button type="button" class="btn btn-outline" data-action="logs">操作日志</button>
-      <button type="button" class="btn btn-outline" data-action="permissions">权限管理</button>
-      <button type="button" class="btn btn-primary" data-action="rules">规则配置</button>
-    </div>
-  </header>
-  <div class="lead-detail-body">
-    <div>
-      <section class="panel"><div class="panel-header" id="settingsName"></div>
-        <dl id="settingsStats" class="lead-profile"></dl>
-      </section>
-      <p class="lead-info">当前为本地演示。角色切换仅作用于当前标签页的线索管理，配置及业务记录保存在当前浏览器。</p>
-    </div>
-    <div>
-      <section class="panel" id="leadConfig">
-        <div class="panel-header">公海池参数配置</div>
-        <form id="parameterForm" class="panel-body">
-          <div class="lead-grid" id="parameters"></div>
-          <p class="lead-help">未跟进或未转化天数任一到期，可通过手动回收将线索退回公海。保存配置不会自动回收。</p>
-          <div class="lead-tools">
-            <button type="button" class="btn btn-outline" data-action="reclaim">手动执行回收</button>
-            <button type="submit" class="btn btn-primary">保存配置</button>
-          </div>
-        </form>
-      </section>
-      <p class="panel panel-body" id="noSettings" hidden>当前角色没有规则配置权限。</p>
-      <section class="panel" id="auditPanel">
-        <div class="panel-header">最近规则记录</div>
-        <div id="auditList"></div>
-      </section>
-    </div>
-  </div>
-</main>
-<dialog id="leadDialog" aria-labelledby="leadDialogTitle"></dialog>
-<div id="leadToast" role="status" hidden></div>
-</body></html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>线索设置 · 跨境物流 CRM</title>
+    <link rel="stylesheet" href="../static/css/style.css" />
+    <link rel="stylesheet" href="../static/css/scheme-b.css" />
+    <link rel="stylesheet" href="../customers/customers.css" />
+    <script src="../static/crm-reference-data.js"></script>
+    <script src="../static/customer-archive-data.js"></script>
+    <script src="../static/admin-pages.js"></script>
+    <script src="../customers/multiselect.js"></script>
+    <script type="module" src="../leads/app.js"></script>
+  <link rel="stylesheet" href="../leads/leads.css" />
+  </head>
+  <body>
+    <main class="main" id="crm"></main>
+    <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>
